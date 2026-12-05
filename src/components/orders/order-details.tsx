@@ -1,9 +1,9 @@
-import { ImagePlaceholder } from "@/components/images/image-placeholder";
+import type { ReactNode } from "react";
 import { OrderStatusBadge } from "@/components/common/status-badge";
 import { formatBRL, formatDateBR, formatDateTimeBR } from "@/lib/format";
 import type { OrderDTO } from "@/modules/orders/service";
 
-export function OrderDetails({ order }: { order: OrderDTO }) {
+export function OrderDetails({ order, images }: { order: OrderDTO; images: ReactNode }) {
   const rows: [string, string][] = [
     ["Comprador", order.buyerName],
     ["Valor da venda", formatBRL(order.salePrice)],
@@ -17,7 +17,7 @@ export function OrderDetails({ order }: { order: OrderDTO }) {
   ];
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-      <div className="overflow-hidden rounded-xl border bg-white"><ImagePlaceholder className="aspect-[4/3] w-full" /></div>
+      <div>{images}</div>
       <div className="space-y-4">
         <div className="flex items-center gap-3"><h2 className="text-xl font-semibold">{order.productName}</h2><OrderStatusBadge status={order.status} /></div>
         <dl className="divide-y rounded-xl border bg-white text-sm">

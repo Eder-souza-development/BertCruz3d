@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db/prisma";
 import { Prisma } from "@/generated/prisma/client";
 import { canTransition, type OrderStatus } from "./transitions";
 import type { CreateOrderInput, UpdateOrderInput } from "./schemas";
+import { signPaths } from "@/lib/storage";
 import type { z } from "zod";
 import type { ordersQuerySchema } from "./schemas";
 
@@ -12,6 +13,8 @@ export type OrderDTO = {
   notes: string | null; saleDate: string; completedAt: string | null; cancelledAt: string | null; cancellationReason: string | null;
   createdAt: string; updatedAt: string; createdByName: string;
 };
+
+export type OrderListItem = OrderDTO & { primaryImageUrl: string | null; imageCount: number };
 
 const include = { creator: { select: { fullName: true } } } as const;
 type Row = Prisma.OrderGetPayload<{ include: typeof include }>;
@@ -108,8 +111,18 @@ export async function listOrders(q: z.infer<typeof ordersQuerySchema>) {
     prisma.order.findMany({ where, include, orderBy: [{ [sort]: q.order }, { createdAt: "desc" }, { id: "asc" }], skip: (q.page - 1) * q.pageSize, take: q.pageSize }),
     prisma.order.aggregate({ where, _sum: { salePrice: true } }),
   ]);
+  const ids = rows.map((r) => r.id);
+  const [primaries, counts] = ids.length ? await Promise.all([
+    prisma.orderImage.findMany({ where: { orderId: { in: ids }, isPrimary: true }, select: { orderId: true, storagePath: true } }),
+    prisma.orderImage.groupBy({ by: ["orderId"], where: { orderId: { in: ids } }, _count: { _all: true } }),
+  ]) : [[], []];
+  let urls = new Map<string, string>();
+  try { urls = await signPaths(primaries.map((p) => p.storagePath)); } catch { console.error("[orders] falha ao assinar URLs de miniaturas"); }
+  const primaryOf = new Map(primaries.map((p) => [p.orderId, urls.get(p.storagePath) ?? null]));
+  const countOf = new Map(counts.map((c) => [c.orderId, c._count._all]));
+  const items: OrderListItem[] = rows.map((r) => ({ ...toOrderDTO(r), primaryImageUrl: primaryOf.get(r.id) ?? null, imageCount: countOf.get(r.id) ?? 0 }));
   return {
-    items: rows.map(toOrderDTO), page: q.page, pageSize: q.pageSize, total, totalPages: Math.max(1, Math.ceil(total / q.pageSize)),
+    items, page: q.page, pageSize: q.pageSize, total, totalPages: Math.max(1, Math.ceil(total / q.pageSize)),
     sumSalePrice: (sum._sum.salePrice ?? new Prisma.Decimal(0)).toFixed(2),
   };
 }

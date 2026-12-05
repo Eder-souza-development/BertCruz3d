@@ -4,14 +4,20 @@ import { ImagePlaceholder } from "@/components/images/image-placeholder";
 import { OrderStatusBadge } from "@/components/common/status-badge";
 import { Button } from "@/components/ui/button";
 import { formatBRL, formatDateBR, formatDateTimeBR } from "@/lib/format";
-import type { OrderDTO } from "@/modules/orders/service";
+import type { OrderListItem } from "@/modules/orders/service";
 import { canEdit } from "@/modules/orders/transitions";
 import { OrderStatusActions } from "./order-status-actions";
 
-export function OrderCard({ order, onChanged }: { order: OrderDTO; onChanged: () => void }) {
+export function OrderCard({ order, onChanged }: { order: OrderListItem; onChanged: () => void }) {
   return (
     <li className="flex flex-col overflow-hidden rounded-xl border bg-white" data-testid="order-card">
-      <ImagePlaceholder className="aspect-[4/3] w-full" />
+      {order.primaryImageUrl ? (
+        <div className="relative flex aspect-[4/3] w-full items-center justify-center bg-slate-100">
+          {/* eslint-disable-next-line @next/next/no-img-element -- URL assinada temporaria; proporcao preservada */}
+          <img src={order.primaryImageUrl} alt={`Imagem principal de ${order.productName}`} className="h-full w-full object-contain" loading="lazy" />
+          {order.imageCount > 1 && <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-xs text-white">{order.imageCount} imagens</span>}
+        </div>
+      ) : <ImagePlaceholder className="aspect-[4/3] w-full" />}
       <div className="flex flex-1 flex-col gap-1 p-4">
         <div className="flex items-start justify-between gap-2">
           <h3 className="min-w-0 truncate font-semibold" title={order.productName}>{order.productName}</h3>

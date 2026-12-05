@@ -7,11 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { apiFetch } from "@/lib/client-api";
 import { formatBRL } from "@/lib/format";
-import type { OrderDTO } from "@/modules/orders/service";
+import type { OrderListItem } from "@/modules/orders/service";
 import type { OrderStatus } from "@/modules/orders/transitions";
 import { OrderCard } from "./order-card";
 
-type Page = { items: OrderDTO[]; page: number; totalPages: number; total: number; sumSalePrice: string };
+type Page = { items: OrderListItem[]; page: number; totalPages: number; total: number; sumSalePrice: string };
 type Loaded = { key: string; data: Page | null; error?: string };
 
 export function OrdersList({ status, emptyTitle, emptyHint }: { status: OrderStatus; emptyTitle: string; emptyHint?: string }) {
