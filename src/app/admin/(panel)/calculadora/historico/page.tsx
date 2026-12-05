@@ -1,13 +1,13 @@
-import { EmptyState } from "@/components/common/states";
 import { PageHeader } from "@/components/common/page-header";
+import { HistoryView } from "@/components/pricing/history-view";
 
 export const metadata = { title: "Histórico de cálculos - BertCruz3D" };
 
-export default function Page() {
+export default function HistoryPage() {
   return (
     <>
-      <PageHeader title="Histórico de cálculos" />
-      <EmptyState title="Em construção" description="Esta tela será implementada na Etapa 5." />
+      <PageHeader title="Histórico de cálculos" description="Cálculos salvos manualmente. Cada registro preserva os parâmetros usados na época." />
+      <HistoryView />
     </>
   );
 }

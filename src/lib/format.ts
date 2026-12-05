@@ -14,3 +14,9 @@ export function maskMoney(raw: string): { text: string; decimal: string } {
   const int = padded.slice(0, -2), cents = padded.slice(-2);
   return { text: `${Number(int).toLocaleString("pt-BR")},${cents}`, decimal: `${int.replace(/^0+(?=\d)/, "")}.${cents}` };
 }
+
+/** Preco por grama: 2 a 6 casas (ex.: 0,55 ou 0,333333). */
+export const formatPerGram = (decimal: string) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 6 }).format(Number(decimal));
+/** Peso: remove zeros a direita (50.000 -> 50). */
+export const formatWeight = (decimal: string) => `${Number(decimal).toLocaleString("pt-BR", { maximumFractionDigits: 3 })} g`;
+export const formatPercent = (decimal: string) => `${Number(decimal).toLocaleString("pt-BR", { maximumFractionDigits: 6 })}%`;

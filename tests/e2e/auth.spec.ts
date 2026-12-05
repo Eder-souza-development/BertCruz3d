@@ -52,7 +52,7 @@ test("usuario autenticado sem perfil de administrador e recusado", async ({ page
   }
 });
 
-test("login, acesso protegido, logout e mostrar/ocultar senha", async ({ page, request }) => {
+test("login, acesso protegido, logout e mostrar/ocultar senha", async ({ page }) => {
   await page.goto("/admin/login");
   const pw = page.getByLabel(/^Senha/);
   await expect(pw).toHaveAttribute("type", "password");
