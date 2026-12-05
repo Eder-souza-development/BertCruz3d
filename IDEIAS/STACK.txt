@@ -1,0 +1,25 @@
+Frontend
+Next.js + React + TypeScript
+Interface, páginas, componentes e SEO
+
+Estilização
+Tailwind CSS + shadcn/ui
+Design responsivo e componentes visuais
+
+Backend
+Node.js + NestJS
+APIs, regras de negócio e autenticação
+
+Banco de dados
+PostgreSQL + Prisma ORM
+Persistência, consultas e relacionamentos
+
+Supabase
+PostgreSQL gerenciado, autenticação e armazenamento de arquivos
+
+Zod + React Hook Form
+Validação dos formulários
+
+Infraestrutura
+Vercel + GitHub
+Hospedagem e versionamento
