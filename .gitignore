@@ -19,3 +19,4 @@ supabase/.temp/
 Thumbs.db
 *.log
 src/generated/
+*.tsbuildinfo
