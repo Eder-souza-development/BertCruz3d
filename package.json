@@ -11,7 +11,7 @@
     "db:setup": "node scripts/db/setup.mjs",
     "db:seed": "node scripts/db/seed.mjs",
     "test": "vitest run",
-    "postinstall": "prisma generate"
+    "db:generate": "prisma generate"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

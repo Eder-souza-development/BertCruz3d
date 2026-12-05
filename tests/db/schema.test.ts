@@ -19,7 +19,7 @@ const newOrder = async (status = "PENDING") => {
   await c.query(`insert into app.orders (id, product_name, buyer_name, sale_price, status, sale_date, created_by${extra}) values ($1,'Vaso','Ana',10.50,$2,'2026-12-05',$3${val})`, [id, status, profile]);
   return id;
 };
-const img = (order: string, primary: boolean, path = randomUUID()) =>
+const img = (order: string, primary: boolean, path: string = randomUUID()) =>
   c.query(`insert into app.order_images (order_id, storage_path, original_filename, mime_type, size_bytes, width, height, is_primary, created_by) values ($1,$2,'a.png','image/png',1000,10,10,$3,$4)`, [order, path, primary, profile]);
 
 beforeAll(async () => { c = new pg.Client({ connectionString: process.env.DIRECT_URL }); await c.connect(); });
