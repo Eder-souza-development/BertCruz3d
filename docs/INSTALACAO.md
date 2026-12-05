@@ -72,4 +72,4 @@ A senha (mínimo 8 caracteres) é pedida no terminal, sem eco, e não é gravada
 `scripts\windows\stop.ps1` (preserva todos os dados; nunca apaga volumes) · `scripts\windows\restart.ps1`.
 
 ## 14. Conteúdo da Home
-Edite `src/config/site.ts` (texto, contatos) e coloque imagens em `public/home/`. Nada é inventado: sem dados, a Home mostra avisos discretos. Depois: `docker compose up -d --build`.
+A logo oficial já está aplicada (`public/logo.png`, ícone `src/app/icon.png`, original em `branding/`). Edite `src/config/site.ts` (texto, contatos) e coloque imagens em `public/home/`. Nada é inventado: sem dados, a Home mostra avisos discretos. Depois: `docker compose up -d --build`.

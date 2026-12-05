@@ -33,8 +33,9 @@ export default function Home() {
             <p className="mt-5 max-w-xl text-lg text-slate-300">Peças e objetos criados camada por camada, do jeito que você imaginou.</p>
             <a href="#contato" className="mt-8 inline-block rounded-lg bg-[var(--brand-orange)] px-6 py-3 font-semibold text-white transition hover:brightness-110">Fale com a gente</a>
           </div>
-          <div aria-hidden className="relative mx-auto flex aspect-square w-full max-w-sm items-center justify-center rounded-3xl border border-white/10 bg-gradient-to-br from-blue-600/30 to-orange-500/20">
-            <Box size={120} className="text-white/80" strokeWidth={1.2} />
+          <div className="mx-auto w-full max-w-sm overflow-hidden rounded-3xl border border-white/10">
+            {/* eslint-disable-next-line @next/next/no-img-element -- logo estatica local */}
+            <img src="/logo.png" alt="Logotipo BertCruz3D: Ideias que ganham forma" width={512} height={512} className="h-auto w-full" />
           </div>
         </div>
       </section>
