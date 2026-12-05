@@ -49,7 +49,9 @@
 }
 
 :root {
-  --brand-orange: #f97316;
+  --brand-accent: #7c3aed;      /* violeta da logo, para fundos claros */
+  --brand-cyan: #22d3ee;        /* ciano da logo, para fundos escuros */
+  --brand-navy: #0b1020;        /* fundo escuro da logo */
   --brand-green: #16a34a;
   --brand-amber: #d97706;
   --background: #f8fafc;
@@ -58,32 +60,32 @@
   --card-foreground: #111827;
   --popover: #ffffff;
   --popover-foreground: #111827;
-  --primary: #2563eb;
+  --primary: #4f46e5;
   --primary-foreground: #ffffff;
   --secondary: #f1f5f9;
   --secondary-foreground: #111827;
   --muted: #f1f5f9;
   --muted-foreground: #64748b;
-  --accent: #eff6ff;
-  --accent-foreground: #1e40af;
+  --accent: #eef2ff;
+  --accent-foreground: #3730a3;
   --destructive: #dc2626;
   --border: #e2e8f0;
   --input: #cbd5e1;
-  --ring: #2563eb;
+  --ring: #4f46e5;
   --chart-1: #2563eb;
   --chart-2: #f97316;
   --chart-3: #16a34a;
   --chart-4: #dc2626;
   --chart-5: #64748b;
   --radius: 0.625rem;
-  --sidebar: #111827;
+  --sidebar: #0b1020;
   --sidebar-foreground: #e2e8f0;
-  --sidebar-primary: #f97316;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #1f2937;
+  --sidebar-primary: #22d3ee;
+  --sidebar-primary-foreground: #0b1020;
+  --sidebar-accent: #151b33;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #1f2937;
-  --sidebar-ring: #f97316;
+  --sidebar-border: #1b2342;
+  --sidebar-ring: #22d3ee;
 }
 
 .dark {

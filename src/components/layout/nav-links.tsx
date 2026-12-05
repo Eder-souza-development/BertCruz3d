@@ -19,8 +19,8 @@ export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
               <li key={href}>
                 <Link href={href} onClick={onNavigate} aria-current={active === href ? "page" : undefined}
                   className={cn("flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-sidebar-accent hover:text-white",
-                    active === href && "bg-sidebar-accent text-white ring-1 ring-[var(--brand-orange)]/60")}>
-                  <Icon size={18} aria-hidden className={active === href ? "text-[var(--brand-orange)]" : ""} />
+                    active === href && "bg-sidebar-accent text-white ring-1 ring-[var(--brand-cyan)]/50")}>
+                  <Icon size={18} aria-hidden className={active === href ? "text-[var(--brand-cyan)]" : ""} />
                   {label}
                 </Link>
               </li>

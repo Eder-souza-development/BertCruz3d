@@ -11,9 +11,9 @@ export function CalculatorResult({ result }: { result: PriceCalculation }) {
   ];
   return (
     <div className="space-y-4" aria-live="polite">
-      <div className="rounded-xl bg-[#111827] p-5 text-white">
+      <div className="rounded-xl bg-[var(--brand-navy)] p-5 text-white">
         <p className="text-sm text-slate-300">Preço mínimo sugerido</p>
-        <p data-testid="suggested-price" className="mt-1 text-4xl font-bold tracking-tight text-[var(--brand-orange)]">{formatBRL(result.suggestedPrice)}</p>
+        <p data-testid="suggested-price" className="mt-1 text-4xl font-bold tracking-tight text-[var(--brand-cyan)]">{formatBRL(result.suggestedPrice)}</p>
       </div>
       <dl className="divide-y rounded-xl border bg-white text-sm">
         {rows.map(([k, v]) => (

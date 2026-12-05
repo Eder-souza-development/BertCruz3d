@@ -4,7 +4,7 @@ export function AuthCard({ title, subtitle, children }: { title: string; subtitl
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <p className="text-sm font-semibold tracking-wide text-orange-500">BERTCRUZ3D</p>
+        <p className="text-sm font-semibold tracking-wide text-[var(--brand-accent)]">BERTCRUZ3D</p>
         <h1 className="mt-1 text-2xl font-bold text-gray-900">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-slate-600">{subtitle}</p>}
         <div className="mt-6">{children}</div>

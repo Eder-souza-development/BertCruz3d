@@ -15,7 +15,7 @@ export function Header({ fullName, email }: { fullName: string; email: string })
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger render={<Button variant="ghost" size="icon" className="md:hidden" aria-label="Abrir menu" />}><Menu /></SheetTrigger>
         <SheetContent side="left" className="w-72 border-0 bg-sidebar p-4 text-sidebar-foreground">
-          <SheetHeader className="p-0"><SheetTitle className="text-white"><Link href="/admin/dashboard" onClick={() => setOpen(false)}><Brand /></Link></SheetTitle></SheetHeader>
+          <SheetHeader className="p-0"><SheetTitle className="text-white"><Link href="/admin/dashboard" onClick={() => setOpen(false)}><Brand onDark /></Link></SheetTitle></SheetHeader>
           <div className="mt-6"><NavLinks onNavigate={() => setOpen(false)} /></div>
         </SheetContent>
       </Sheet>

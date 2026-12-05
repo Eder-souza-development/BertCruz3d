@@ -25,13 +25,13 @@ export default function Home() {
         </div>
       </header>
 
-      <section className="bg-[#111827] text-white">
+      <section className="bg-[var(--brand-navy)] text-white">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-20 md:grid-cols-2 md:py-28">
           <div>
-            <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-[var(--brand-orange)]">{SITE.name}</p>
+            <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-[var(--brand-cyan)]">{SITE.name}</p>
             <h1 className="text-4xl font-bold leading-tight tracking-tight md:text-5xl">{SITE.tagline}</h1>
             <p className="mt-5 max-w-xl text-lg text-slate-300">Peças e objetos criados camada por camada, do jeito que você imaginou.</p>
-            <a href="#contato" className="mt-8 inline-block rounded-lg bg-[var(--brand-orange)] px-6 py-3 font-semibold text-white transition hover:brightness-110">Fale com a gente</a>
+            <a href="#contato" className="mt-8 inline-block rounded-lg bg-[var(--brand-cyan)] px-6 py-3 font-semibold text-[var(--brand-navy)] transition hover:brightness-110">Fale com a gente</a>
           </div>
           <div className="mx-auto w-full max-w-sm overflow-hidden rounded-3xl border border-white/10">
             {/* eslint-disable-next-line @next/next/no-img-element -- logo estatica local */}
@@ -46,7 +46,7 @@ export default function Home() {
         <ul className="mt-10 grid gap-6 sm:grid-cols-3">
           {FEATURES.map(({ icon: Icon, title, text }) => (
             <li key={title} className="rounded-2xl border bg-white p-6">
-              <Icon className="text-blue-600" aria-hidden />
+              <Icon className="text-[var(--brand-accent)]" aria-hidden />
               <h3 className="mt-4 font-semibold">{title}</h3>
               <p className="mt-1 text-sm text-slate-600">{text}</p>
             </li>
@@ -82,8 +82,8 @@ export default function Home() {
         {hasContact ? (
           <ul className="mt-6 space-y-3 text-slate-700">
             {c.whatsapp && <li className="flex items-center gap-3"><MessageCircle size={18} aria-hidden className="text-green-600" />WhatsApp: {c.whatsapp}</li>}
-            {c.email && <li className="flex items-center gap-3"><Mail size={18} aria-hidden className="text-blue-600" /><a className="hover:underline" href={`mailto:${c.email}`}>{c.email}</a></li>}
-            {c.instagram && <li className="flex items-center gap-3"><Sparkles size={18} aria-hidden className="text-orange-500" />Instagram: {c.instagram}</li>}
+            {c.email && <li className="flex items-center gap-3"><Mail size={18} aria-hidden className="text-[var(--brand-accent)]" /><a className="hover:underline" href={`mailto:${c.email}`}>{c.email}</a></li>}
+            {c.instagram && <li className="flex items-center gap-3"><Sparkles size={18} aria-hidden className="text-[var(--brand-accent)]" />Instagram: {c.instagram}</li>}
             {c.city && <li className="flex items-center gap-3"><MapPin size={18} aria-hidden className="text-slate-500" />{c.city}</li>}
           </ul>
         ) : (
