@@ -1,0 +1,14 @@
+# Supabase local roda via Supabase CLI (npx supabase start). Aqui: apenas a aplicacao.
+# backup-worker sera adicionado na Etapa 8.
+services:
+  bertcruz3d-app:
+    build: .
+    container_name: bertcruz3d-app
+    env_file: .env
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"   # somente maquina local
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
