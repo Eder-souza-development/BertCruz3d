@@ -2,17 +2,18 @@
 
 ```
 Navegador ── http://127.0.0.1:3000 ──► bertcruz3d-app (Next.js: páginas + APIs)
-                                          │  DATABASE_URL (papel restrito)        ──► Postgres (Supabase local, 54322)
-                                          │  SUPABASE_INTERNAL_URL (service role) ──► Auth / Storage (Kong, 54321)
-                                          └─ /control (JSON) ◄──► bertcruz3d-backup-worker ──► pg_dump / Storage API
+                                          │  DATABASE_URL (papel restrito)  ──► bertcruz3d-db (PostgreSQL 17, rede interna "db:5432")
+                                          │  /images (volume)  ◄── imagens das vendas (URLs assinadas em /api/files)
+                                          └─ /control (JSON) ◄──► bertcruz3d-backup-worker ──► pg_dump / cópia de /images
                                                                     └─ /backups (pasta do Windows)
 ```
-Containers: `bertcruz3d-app`, `bertcruz3d-backup-worker` (Docker Compose) + stack Supabase local (`npx supabase start`). O navegador fala com o Supabase em `127.0.0.1:54321` apenas para o fluxo de recuperação de senha; o login é feito no servidor.
+Containers (Docker Compose): `bertcruz3d-db`, `bertcruz3d-app`, `bertcruz3d-backup-worker`. Não há Supabase: o **login é do Better Auth** (tabelas `user`, `session`, `account`, `verification` no schema `app`; o cadastro público é desligado e não há rota HTTP do Better Auth, só chamadas de servidor) e as **imagens ficam em disco**, num volume privado compartilhado com o worker. O navegador nunca fala com o banco nem com o disco.
 
 ## Código
 - `src/modules/<domínio>`: regras e acesso a dados (auth, pricing, settings, orders, orders/images, dashboard, backup).
 - `src/app`: páginas e Route Handlers (`adminRoute` aplica Origin, autenticação, validação Zod e erros seguros).
-- `prisma/`: schema (schema `app`, 5 tabelas: `profiles`, `orders`, `order_images`, `pricing_settings`, `price_calculations`) e migrations SQL manuais (CHECKs, triggers, índices parciais, RLS, privilégios).
+- `prisma/`: schema (schema `app`: 5 tabelas de negócio — `profiles`, `orders`, `order_images`, `pricing_settings`, `price_calculations` — e 4 do Better Auth) e migrations SQL manuais (CHECKs, triggers, índices parciais, RLS, privilégios).
+- `src/lib/auth.ts` (Better Auth), `src/lib/storage` (imagens em disco + URLs assinadas) e `src/app/api/files` (entrega da imagem com assinatura HMAC válida por 5 minutos).
 - `backup-worker/`: serviço independente em Node puro.
 
 ## Regras de negócio (resumo)
@@ -23,4 +24,4 @@ Containers: `bertcruz3d-app`, `bertcruz3d-backup-worker` (Docker Compose) + stac
 - **Dinheiro** trafega como texto decimal; nunca como número de ponto flutuante.
 
 ## Decisões relevantes
-Código mantido na pasta do Windows (não no WSL); sharp para imagens; agendador próprio no worker (em vez de cron) para recarregar configuração e recuperar horários perdidos; pg_dump de `app` + `auth` e restauração de `auth` apenas dos dados de `users`/`identities`; comunicação app↔worker por JSON em diretório compartilhado (uid 10001 nos dois containers).
+Código mantido na pasta do Windows (não no WSL); sharp para imagens; agendador próprio no worker (em vez de cron) para recarregar configuração e recuperar horários perdidos; pg_dump só do schema `app` (inclui usuários e sessões do Better Auth) mais cópia da pasta de imagens; comunicação app↔worker por JSON em diretório compartilhado (uid 10001 nos dois containers).

@@ -97,7 +97,7 @@ test("arquivo adulterado e arquivos maliciosos sao recusados na restauracao", as
   const src = o.files.find((f) => f.valid)!;
   const fake = "bertcruz3d_backup_2026-01-01_00-00-00_manual_deadbeef.tar.gz";
   // 1) conteudo adulterado com checksums originais
-  const t = inWorker(`cd /work && rm -rf tam && mkdir tam && cd tam && tar -xzf /backups/${src.category}/${src.name} && echo corrompido >> database.dump && tar -czf /backups/manual/${fake} database.dump storage manifest.json checksums.sha256; cd /app; node restore.mjs verify ${fake}; code=$?; rm -rf /work/tam /backups/manual/${fake}; exit $code`);
+  const t = inWorker(`cd /work && rm -rf tam && mkdir tam && cd tam && tar -xzf /backups/${src.category}/${src.name} && echo corrompido >> database.dump && tar -czf /backups/manual/${fake} database.dump images manifest.json checksums.sha256; cd /app; node restore.mjs verify ${fake}; code=$?; rm -rf /work/tam /backups/manual/${fake}; exit $code`);
   expect(t.ok).toBe(false);
   expect(t.out).toContain("Checksum SHA-256 incorreto: database.dump");
   // 2) links, caminhos absolutos e ".." nao sao aceitos

@@ -8,9 +8,11 @@ export const CONTROL = process.env.CONTROL_DIR || "/control";
 export const BACKUPS = process.env.BACKUP_DIR || "/backups";
 export const WORK = process.env.WORK_DIR || "/work";
 export const CATEGORIES = ["daily", "weekly", "monthly", "manual"];
-export const FORMAT_VERSION = 1;
+// Versao 2: sem Supabase (schema app unico com Better Auth, imagens em disco). Backups da versao 1 nao sao restauraveis aqui.
+export const FORMAT_VERSION = 2;
 export const APP_VERSION = process.env.APP_VERSION || "0.1.0";
-export const BUCKET = "order-images";
+// Pasta das imagens dentro do pacote .tar.gz
+export const ARCHIVE_IMAGES = "images";
 export const NAME_RE = /^bertcruz3d_backup_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}_(daily|weekly|monthly|manual)_[a-f0-9]{8}\.tar\.gz$/;
 
 export const DEFAULT_CONFIG = Object.freeze({ enabled: true, frequency: "daily", time: "03:00", weekday: 0, timezone: "America/Sao_Paulo", retention: { daily: 7, weekly: 4, monthly: 3 } });
@@ -96,7 +98,7 @@ export function nextSlot(cfg, nowMs) {
 // ---------- processos ----------
 export function pgEnv() {
   const u = new URL(process.env.BACKUP_DB_URL || "");
-  const host = ["127.0.0.1", "localhost"].includes(u.hostname) ? "host.docker.internal" : u.hostname; // de dentro do container, loopback nao e o host
+  const host = u.hostname; // dentro do Docker o banco e o servico "db"
   return { PGHOST: host, PGPORT: u.port || "5432", PGUSER: decodeURIComponent(u.username), PGPASSWORD: decodeURIComponent(u.password), PGDATABASE: decodeURIComponent(u.pathname.slice(1)) || "postgres", PGCONNECT_TIMEOUT: "10" };
 }
 export function run(cmd, args, { env = {}, timeoutMs = 30 * 60_000, input } = {}) {
@@ -120,51 +122,54 @@ export function sha256File(file) {
   });
 }
 
-// ---------- Storage (API suportada) ----------
-const supaUrl = () => (process.env.SUPABASE_INTERNAL_URL || "").replace(/\/$/, "");
-const authHeaders = () => ({ apikey: process.env.SUPABASE_SERVICE_ROLE_KEY || "", Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY || ""}` });
-const encPath = (p) => p.split("/").map(encodeURIComponent).join("/");
+// ---------- Imagens em disco (volume compartilhado com a aplicacao) ----------
+export const IMAGES = path.resolve(process.env.IMAGES_DIR || "/images");
 export const SAFE_OBJECT_PATH = /^(?!.*\.\.)[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/;
 
-export async function storageBucketInfo() {
-  const r = await fetch(`${supaUrl()}/storage/v1/bucket/${BUCKET}`, { headers: authHeaders(), signal: AbortSignal.timeout(10_000) });
-  if (!r.ok) throw new Error(`Storage indisponível (HTTP ${r.status}).`);
-  const b = await r.json();
-  return { name: b.name, public: !!b.public, fileSizeLimit: b.file_size_limit ?? null, allowedMimeTypes: b.allowed_mime_types ?? null };
+/** Caminho absoluto de uma imagem dentro da pasta de imagens; recusa qualquer caminho que escape dela. */
+export function objectFile(objectPath) {
+  if (!SAFE_OBJECT_PATH.test(objectPath)) throw new Error("Caminho de imagem inválido.");
+  const full = path.resolve(IMAGES, objectPath);
+  if (!full.startsWith(IMAGES + path.sep)) throw new Error("Caminho de imagem inválido.");
+  return full;
 }
-export async function downloadObject(objectPath, destFile) {
-  const r = await fetch(`${supaUrl()}/storage/v1/object/authenticated/${BUCKET}/${encPath(objectPath)}`, { headers: authHeaders(), signal: AbortSignal.timeout(120_000) });
-  if (!r.ok) throw new Error(`Objeto ausente ou ilegível no Storage (HTTP ${r.status}).`);
+/** Copia uma imagem da pasta de imagens para dentro do pacote de backup. */
+export async function copyObjectOut(objectPath, destFile) {
+  const src = objectFile(objectPath);
+  if (!fs.existsSync(src)) throw new Error(`Imagem ausente na pasta de imagens: ${objectPath}`);
   fs.mkdirSync(path.dirname(destFile), { recursive: true });
-  fs.writeFileSync(destFile, Buffer.from(await r.arrayBuffer()), { mode: 0o600 });
+  fs.copyFileSync(src, destFile);
+  fs.chmodSync(destFile, 0o600);
 }
-export async function uploadObject(objectPath, file, contentType) {
-  const r = await fetch(`${supaUrl()}/storage/v1/object/${BUCKET}/${encPath(objectPath)}`, { method: "POST", headers: { ...authHeaders(), "Content-Type": contentType, "x-upsert": "true", "cache-control": "private, max-age=0" }, body: fs.readFileSync(file), signal: AbortSignal.timeout(120_000) });
-  if (!r.ok) throw new Error(`Falha ao enviar objeto ao Storage (HTTP ${r.status}).`);
+/** Restaura uma imagem do pacote para a pasta de imagens (arquivo temporario + rename atomico). */
+export async function copyObjectIn(objectPath, file) {
+  const dest = objectFile(objectPath);
+  fs.mkdirSync(path.dirname(dest), { recursive: true, mode: 0o700 });
+  const tmp = `${dest}.${crypto.randomBytes(4).toString("hex")}.tmp`;
+  fs.copyFileSync(file, tmp);
+  fs.chmodSync(tmp, 0o600);
+  fs.renameSync(tmp, dest);
 }
-export async function listObjectPaths() {
+/** Lista (caminhos relativos) todos os arquivos de imagem existentes; ignora temporarios. */
+export function listObjectPaths() {
   const out = [];
-  const walk = async (prefix) => {
-    for (let offset = 0; ; offset += 100) {
-      const r = await fetch(`${supaUrl()}/storage/v1/object/list/${BUCKET}`, { method: "POST", headers: { ...authHeaders(), "Content-Type": "application/json" }, body: JSON.stringify({ prefix, limit: 100, offset }), signal: AbortSignal.timeout(30_000) });
-      if (!r.ok) throw new Error(`Falha ao listar o Storage (HTTP ${r.status}).`);
-      const items = await r.json();
-      for (const it of items) { const p = prefix ? `${prefix}/${it.name}` : it.name; if (it.id === null) await walk(p); else out.push(p); }
-      if (items.length < 100) break;
+  const walk = (dir, prefix) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const rel = prefix ? `${prefix}/${e.name}` : e.name;
+      if (e.isDirectory()) walk(path.join(dir, e.name), rel);
+      else if (e.isFile() && !e.name.endsWith(".tmp")) out.push(rel);
     }
   };
-  await walk("");
+  if (fs.existsSync(IMAGES)) walk(IMAGES, "");
   return out;
 }
-export async function removeObjectsApi(paths) {
-  for (let i = 0; i < paths.length; i += 100) {
-    const r = await fetch(`${supaUrl()}/storage/v1/object/${BUCKET}`, { method: "DELETE", headers: { ...authHeaders(), "Content-Type": "application/json" }, body: JSON.stringify({ prefixes: paths.slice(i, i + 100) }), signal: AbortSignal.timeout(60_000) });
-    if (!r.ok) throw new Error(`Falha ao remover objetos do Storage (HTTP ${r.status}).`);
-  }
+export function removeObjects(paths) {
+  for (const p of paths) fs.rmSync(objectFile(p), { force: true });
 }
+/** Banco acessivel e pasta de imagens legivel. */
 export async function servicesAvailable() {
   try { await psql("select 1"); } catch { return { ok: false, reason: "Banco de dados indisponível." }; }
-  try { await storageBucketInfo(); } catch (e) { return { ok: false, reason: e.message }; }
+  try { fs.accessSync(IMAGES, fs.constants.R_OK | fs.constants.W_OK); } catch { return { ok: false, reason: "Pasta de imagens indisponível." }; }
   return { ok: true };
 }
 

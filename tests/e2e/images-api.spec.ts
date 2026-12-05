@@ -1,4 +1,6 @@
 // Testes da API de imagens: limite de 5, idempotência, arquivos inválidos, imagem principal, substituição, concorrência e privacidade.
+import crypto from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import sharp from "sharp";
 import { EMAIL, login, PASSWORD } from "./helpers";
@@ -7,8 +9,7 @@ test.skip(!EMAIL || !PASSWORD, "Defina E2E_ADMIN_EMAIL e E2E_ADMIN_PASSWORD");
 test.describe.configure({ mode: "serial" });
 
 const TAG = `I${Date.now()}`;
-const SB = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:54321";
-const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+const SECRET = process.env.STORAGE_SIGNING_SECRET!;
 const uuid = () => crypto.randomUUID();
 
 const png = (color = "#c85014", w = 64, h = 48) => sharp({ create: { width: w, height: h, channels: 3, background: color } }).png().toBuffer();
@@ -21,9 +22,9 @@ async function newOrder(api: APIRequestContext, name = "Pedido") {
 const up = (api: APIRequestContext, orderId: string, buf: Buffer, over: { name?: string; type?: string; id?: string } = {}) =>
   api.post(`/api/orders/${orderId}/images`, { multipart: { file: part(buf, over.name, over.type), ...(over.id ? { id: over.id } : {}) } });
 const images = async (api: APIRequestContext, orderId: string) => (await api.get(`/api/orders/${orderId}/images`)).json() as Promise<{ id: string; isPrimary: boolean; url: string; width: number; height: number; sizeBytes: number; mimeType: string }[]>;
-const objects = async (api: APIRequestContext, orderId: string) => {
-  const r = await api.post(`${SB}/storage/v1/object/list/order-images`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` }, data: { prefix: `orders/${orderId}`, limit: 100 } });
-  return ((await r.json()) as { name: string }[]).map((o) => o.name);
+// Arquivos gravados na pasta de imagens do container da aplicacao (fonte da verdade no disco).
+const objects = async (_api: APIRequestContext, orderId: string) => {
+  try { return execFileSync("docker", ["exec", "bertcruz3d-app", "sh", "-c", `ls /images/orders/${orderId} 2>/dev/null || true`], { encoding: "utf8" }).split(String.fromCharCode(10)).filter(Boolean); } catch { return []; }
 };
 const status = (api: APIRequestContext, id: string, to: string) => api.patch(`/api/orders/${id}/status`, { data: { to } });
 
@@ -53,7 +54,7 @@ test("zero, uma e cinco imagens; sexta bloqueada; primeira e principal; storage 
   expect(await objects(api, o)).toHaveLength(5); // sem orfaos: a sexta nao deixou arquivo
   const card = (await (await api.get(`/api/orders?q=${TAG} Cinco`)).json()).items[0];
   expect(card.imageCount).toBe(5);
-  expect(card.primaryImageUrl).toContain("/storage/v1/object/sign/order-images/");
+  expect(card.primaryImageUrl).toContain("/api/files/orders/");
 });
 
 test("idempotencia: mesmo id nao duplica", async ({ page }) => {
@@ -195,33 +196,38 @@ test("concorrencia: cancelar enquanto envia imagens nao deixa imagens inconsiste
   expect(await objects(api, o)).toHaveLength(ok); // quem foi bloqueado removeu seu arquivo
 });
 
-test("privacidade: bucket privado, URL assinada valida, adulterada ou expirada falha; EXIF removido", async ({ page, request }) => {
+test("privacidade: pasta privada, URL assinada valida, adulterada ou expirada falha; EXIF removido", async ({ page, request }) => {
   const api = page.request, o = await newOrder(api, "Privacidade");
   const jpg = await sharp({ create: { width: 64, height: 64, channels: 3, background: "green" } }).withExif({ IFD0: { Copyright: "SEGREDO-EXIF-XYZ" } }).jpeg().toBuffer();
   expect((await up(api, o, jpg, { name: "gps.jpg", type: "image/jpeg" })).status()).toBe(201);
   const [img] = await images(api, o);
-  expect(img.url).toMatch(/^http:\/\/127\.0\.0\.1:54321\/storage\/v1\/object\/sign\/order-images\/orders\//); // endereco do navegador, nao o interno
-  expect(img.url).not.toContain("host.docker.internal");
+  expect(img.url).toMatch(/^\/api\/files\/orders\/[0-9a-f-]+\/[0-9a-f-]+\.jpg\?exp=\d+&sig=[a-f0-9]{64}$/); // endereco do proprio site, sem caminho de disco
+  expect(img.url).not.toContain("/images/");
 
-  const ok = await request.get(img.url);
+  const ok = await request.get(img.url); // sem cookie: a assinatura e a autorizacao
   expect(ok.status()).toBe(200);
   expect(ok.headers()["content-type"]).toContain("image/jpeg");
+  expect(ok.headers()["x-content-type-options"]).toBe("nosniff");
+  expect(ok.headers()["cache-control"]).toContain("no-store");
   expect((await ok.body()).includes(Buffer.from("SEGREDO-EXIF-XYZ"))).toBe(false);
 
-  const path = new URL(img.url).pathname.replace("/storage/v1/object/sign/", "");
-  expect([400, 404]).toContain((await request.get(`${SB}/storage/v1/object/public/${path}`)).status()); // nao e publico
-  expect([400, 401, 403, 404]).toContain((await request.get(`${SB}/storage/v1/object/${path}`)).status()); // sem token
-  expect((await request.get(img.url.replace(/token=[^&]+/, "token=adulterado"))).status()).not.toBe(200);
-  expect((await request.get(img.url.replace(/token=([^&]{10})/, "token=XXXXXXXXXX"))).status()).not.toBe(200);
+  const u = new URL(img.url, "http://x");
+  const objectPath = decodeURIComponent(u.pathname.replace("/api/files/", ""));
+  expect((await request.get(u.pathname)).status()).toBe(404); // sem assinatura
+  expect((await request.get(img.url.replace(/sig=[a-f0-9]+/, "sig=" + "0".repeat(64)))).status()).toBe(404); // assinatura adulterada
+  expect((await request.get(img.url.replace(/exp=\d+/, "exp=9999999999"))).status()).toBe(404); // validade adulterada
+  expect((await request.get(u.pathname.replace(/\/[^/]+\.jpg$/, "/outra.jpg") + u.search)).status()).toBe(404); // assinatura de outro arquivo
+  for (const p of ["/api/files/..%2f..%2fetc%2fpasswd", "/api/files/orders/%2e%2e/%2e%2e/x.png"]) expect((await request.get(`${p}?exp=9999999999&sig=${"0".repeat(64)}`)).status()).toBe(404);
 
-  const [bucket, ...rest] = path.split("/");
-  const short = await request.post(`${SB}/storage/v1/object/sign/${bucket}/${rest.join("/")}`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` }, data: { expiresIn: 2 } });
-  const shortUrl = SB + "/storage/v1" + (await short.json()).signedURL;
+  // URL com validade curta (assinada aqui com o mesmo segredo): vale agora, expira em seguida
+  const exp = Math.floor(Date.now() / 1000) + 2;
+  const sig = crypto.createHmac("sha256", SECRET).update(`${objectPath}\n${exp}`).digest("hex");
+  const shortUrl = `${u.pathname}?exp=${exp}&sig=${sig}`;
   expect((await request.get(shortUrl)).status()).toBe(200);
   await page.waitForTimeout(3500);
-  expect((await request.get(shortUrl)).status()).not.toBe(200); // expirou
+  expect((await request.get(shortUrl)).status()).toBe(404); // expirou
 
   const home = await (await request.get("/")).text();
-  expect(home).not.toContain("order-images");
-  expect(home).not.toContain("storage/v1");
+  expect(home).not.toContain("/api/files");
+  expect(home).not.toContain("orders/");
 });

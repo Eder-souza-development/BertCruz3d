@@ -1,25 +1,50 @@
-# Supabase local roda via Supabase CLI (npx supabase start). Aqui: apenas a aplicacao.
-# backup-worker: backups manuais/automaticos. Comunica-se com a aplicacao por um diretorio de controle (JSON), sem socket Docker.
-# Dois serviços: a aplicação web e o backup-worker. O Supabase (banco, Auth, Storage) NÃO fica aqui:
-# ele é iniciado pelo Supabase CLI (scriptswindowsstart.ps1 faz tudo na ordem certa).
+# Tres servicos: o banco PostgreSQL 17, a aplicacao web e o backup-worker.
+# Nao ha Supabase: o login e feito pelo Better Auth (tabelas no proprio banco) e as imagens ficam em um volume de disco.
+# O script scripts/windows/start.ps1 faz tudo na ordem certa (banco -> migrations -> aplicacao).
 services:
+  # ---- Banco de dados PostgreSQL 17 (mesma versao major usada pelo backup) ----
+  db:
+    image: postgres:17-alpine
+    container_name: bertcruz3d-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?defina DB_ADMIN_PASSWORD no .env}
+      POSTGRES_DB: postgres
+      TZ: America/Sao_Paulo
+    ports:
+      # Somente este computador (scripts, testes e migrations). A rede interna do Docker nao depende disto.
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    volumes:
+      - bertcruz3d-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
   # ---- Aplicação web (Next.js: páginas + APIs) ----
   bertcruz3d-app:
     build: .
     container_name: bertcruz3d-app
     env_file: .env            # chaves e senhas locais (arquivo .env, nunca versionado)
+    depends_on:
+      db:
+        condition: service_healthy
     environment:
-      # Dentro do container, "localhost" nao e o host: usar host.docker.internal.
-      DATABASE_URL: postgresql://bertcruz_app:${APP_DB_PASSWORD}@host.docker.internal:54322/postgres
-      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      # Dentro da rede do Docker o banco se chama "db" (porta interna 5432).
+      DATABASE_URL: postgresql://bertcruz_app:${APP_DB_PASSWORD}@db:5432/postgres
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+      STORAGE_DIR: /images
       CONTROL_DIR: /control
       BACKUP_DIR: /backups
     ports:
       # 127.0.0.1: acessível só neste computador, nunca pela rede.
       - "127.0.0.1:${APP_PORT:-3000}:3000"   # somente maquina local
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     volumes:
+      - bertcruz3d-images:/images                                  # imagens das vendas (volume privado)
       - "${BACKUP_CONTROL_DIR:-./backup-control}:/control"        # configuracao, pedidos e estado (leitura e escrita)
       - "${BACKUP_HOST_DIR:-./backups}:/backups:ro"              # somente leitura: listar e baixar
     restart: unless-stopped    # volta sozinho após reiniciar o Docker/Windows
@@ -32,10 +57,12 @@ services:
   backup-worker:
     build: ./backup-worker
     container_name: bertcruz3d-backup-worker
+    depends_on:
+      db:
+        condition: service_healthy
     environment:
-      BACKUP_DB_URL: ${DIRECT_URL}
-      SUPABASE_INTERNAL_URL: ${SUPABASE_INTERNAL_URL}
-      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      BACKUP_DB_URL: postgresql://postgres:${DB_ADMIN_PASSWORD}@db:5432/postgres
+      IMAGES_DIR: /images
       CONTROL_DIR: /control
       BACKUP_DIR: /backups
       WORK_DIR: /work
@@ -44,8 +71,7 @@ services:
       - "${BACKUP_CONTROL_DIR:-./backup-control}:/control"
       - "${BACKUP_HOST_DIR:-./backups}:/backups"
       - backup-work:/work
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+      - bertcruz3d-images:/images                                  # leitura no backup; escrita so na restauracao
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -54,4 +80,6 @@ services:
     # Sem socket Docker, sem modo privilegiado, sem portas publicadas.
 
 volumes:
+  bertcruz3d-db-data:   # dados do PostgreSQL (NUNCA apagar com "down -v")
+  bertcruz3d-images:    # imagens das vendas
   backup-work:   # área temporária do worker (montagem do pacote antes de compactar)

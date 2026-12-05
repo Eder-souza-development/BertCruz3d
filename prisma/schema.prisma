@@ -37,12 +37,12 @@ enum OrderStatus {
   @@schema("app")
 }
 
-// Perfil do administrador: liga o usuário do Supabase Auth (auth.users) ao sistema.
+// Perfil do administrador: liga o usuário do Better Auth (tabela "user") ao sistema.
 // Sem uma linha aqui com role ADMIN, ninguém acessa o painel, mesmo com login válido.
 model Profile {
   id          String   @id @default(uuid()) @db.Uuid
-  // id do usuário em auth.users (Supabase). Único: um perfil por usuário.
-  authUserId  String   @unique @map("auth_user_id") @db.Uuid
+  // id do usuário em "user" (Better Auth, texto). Único: um perfil por usuário.
+  authUserId  String   @unique @map("auth_user_id")
   fullName    String   @map("full_name") @db.VarChar(150)
   role        UserRole @default(ADMIN)
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -52,6 +52,7 @@ model Profile {
   orderImages        OrderImage[]
   pricingSettings    PricingSettings[]
   priceCalculations  PriceCalculation[]
+  authUser           AuthUser @relation(fields: [authUserId], references: [id], onDelete: Restrict)
 
   @@map("profiles")
   @@schema("app")
@@ -92,12 +93,12 @@ model Order {
   @@schema("app")
 }
 
-// Metadados de uma imagem da venda. O arquivo em si fica no Supabase Storage (bucket privado "order-images").
+// Metadados de uma imagem da venda. O arquivo em si fica em disco (pasta privada de imagens, volume do servidor).
 // Regras no banco: máx. 5 por venda, exatamente uma principal (índice parcial + trigger), venda cancelada não aceita alterações.
 model OrderImage {
   id               String   @id @default(uuid()) @db.Uuid
   orderId          String   @map("order_id") @db.Uuid
-  // Caminho do objeto no bucket (orders/<idVenda>/<idImagem>.<ext>). Único.
+  // Caminho relativo do arquivo na pasta de imagens (orders/<idVenda>/<idImagem>.<ext>). Único.
   storagePath      String   @unique @map("storage_path")
   originalFilename String   @map("original_filename") @db.VarChar(255)
   mimeType         String   @map("mime_type") @db.VarChar(50)
@@ -159,5 +160,76 @@ model PriceCalculation {
   @@index([productName])
   @@index([createdBy])
   @@map("price_calculations")
+  @@schema("app")
+}
+
+// ===== Autenticação (Better Auth) =====
+// Tabelas exigidas pelo Better Auth (nomes dos campos em camelCase mapeados para snake_case no banco).
+// O cadastro público é desativado: o único administrador é criado pelo script scripts/auth/create-admin.mjs.
+model AuthUser {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false) @map("email_verified")
+  image         String?
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  sessions AuthSession[]
+  accounts AuthAccount[]
+  profile  Profile?
+
+  @@map("user")
+  @@schema("app")
+}
+
+model AuthSession {
+  id        String   @id
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  token     String   @unique
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  userId    String   @map("user_id")
+  user      AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+  @@schema("app")
+}
+
+model AuthAccount {
+  id                    String    @id
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  userId                String    @map("user_id")
+  user                  AuthUser  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.Timestamptz(6)
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.Timestamptz(6)
+  scope                 String?
+  // Hash da senha (scrypt, gerado pelo Better Auth). Nunca a senha em texto.
+  password              String?
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([userId])
+  @@map("account")
+  @@schema("app")
+}
+
+model AuthVerification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([identifier])
+  @@map("verification")
   @@schema("app")
 }

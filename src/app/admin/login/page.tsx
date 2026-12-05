@@ -6,12 +6,11 @@ import { getCurrentAdmin } from "@/modules/auth/session";
 
 export const metadata = { title: "Entrar - BertCruz3D" };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ senha?: string }> }) {
+export default async function LoginPage() {
   if (await getCurrentAdmin()) redirect("/admin/dashboard");
-  const sp = await searchParams;
   return (
     <AuthCard title="Acesso administrativo" subtitle="Entre com seu e-mail e senha.">
-      <LoginForm passwordChanged={sp.senha === "alterada"} />
+      <LoginForm />
     </AuthCard>
   );
 }

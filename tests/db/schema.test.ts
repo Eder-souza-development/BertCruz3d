@@ -28,15 +28,15 @@ afterAll(async () => { await c.end(); });
 beforeEach(async () => {
   await c.query("begin");
   const u = randomUUID(); profile = randomUUID();
-  await c.query("insert into auth.users (id, email) values ($1, $2)", [u, `t${u}@test.local`]);
+  await c.query("insert into app.\"user\" (id, name, email) values ($1, 'Admin Teste', $2)", [u, `t${u}@test.local`]);
   await c.query("insert into app.profiles (id, auth_user_id, full_name) values ($1,$2,'Admin Teste')", [profile, u]);
 });
 afterEach(async () => { await c.query("rollback"); });
 
 describe("estrutura", () => {
-  it("tem exatamente as cinco tabelas de negocio", async () => {
+  it("tem as cinco tabelas de negocio e as quatro do Better Auth", async () => {
     const r = await c.query("select table_name from information_schema.tables where table_schema='app' order by 1");
-    expect(r.rows.map((x) => x.table_name)).toEqual(["order_images", "orders", "price_calculations", "pricing_settings", "profiles"]);
+    expect(r.rows.map((x) => x.table_name)).toEqual(["account", "order_images", "orders", "price_calculations", "pricing_settings", "profiles", "session", "user", "verification"]);
   });
   it("nao existem tabelas proibidas em nenhum schema", async () => {
     const r = await c.query("select table_name from information_schema.tables where table_schema in ('app','public') and table_name in ('customers','payments','order_items','audit_logs','order_status_history','dashboard')");
@@ -134,9 +134,16 @@ describe("privilegios do papel da aplicacao", () => {
     expect(await q("app.price_calculations", "DELETE")).toBe(true);
     expect(await q("app.price_calculations", "UPDATE")).toBe(false);
   });
-  it("anon e authenticated nao acessam o schema app", async () => {
-    for (const role of ["anon", "authenticated"]) {
-      expect((await c.query("select has_schema_privilege($1,'app','USAGE') ok", [role])).rows[0].ok).toBe(false);
-    }
+  it("autenticacao: sem DELETE em usuarios; com DELETE em sessoes; perfil exige usuario existente", async () => {
+    const q = async (t: string, p: string) => (await c.query("select has_table_privilege('bertcruz_app', $1, $2) ok", [t, p])).rows[0].ok;
+    expect(await q("app.user", "DELETE")).toBe(false);
+    expect(await q("app.user", "UPDATE")).toBe(true);
+    expect(await q("app.session", "DELETE")).toBe(true);
+    expect(await q("app.account", "INSERT")).toBe(true);
+    expect(await rejects("insert into app.profiles (auth_user_id, full_name) values ($1, 'Sem usuario')", ["usuario-inexistente"])).toMatch(/foreign key|profiles_auth_user_id_fkey/);
+  });
+  it("PUBLIC nao acessa o schema app nem as tabelas de autenticacao", async () => {
+    expect((await c.query("select has_schema_privilege('public','app','USAGE') ok")).rows[0].ok).toBe(false);
+    expect((await c.query("select has_table_privilege('public','app.account','SELECT') ok")).rows[0].ok).toBe(false);
   });
 });

@@ -4,9 +4,9 @@
 O **backup-worker** (container próprio, sem acesso ao Docker, sem privilégios, sem portas) executa backups. A aplicação e o worker conversam por uma pasta de controle com JSON validado (`BACKUP_CONTROL_DIR`); a aplicação nunca executa comandos.
 
 Cada backup é um arquivo `bertcruz3d_backup_AAAA-MM-DD_HH-MM-SS_TIPO_ID8.tar.gz` com:
-- `database.dump` — `pg_dump -Fc` dos schemas `app` (tudo) e `auth` (usuários e hashes de senha geridos pelo Supabase; nunca senhas em texto);
-- `storage/order-images/...` — as imagens, baixadas pela API do Storage;
-- `manifest.json` — id, datas, fuso, tipo, versões (app, PostgreSQL, migrations, formato), schemas, buckets, contagens, tamanhos;
+- `database.dump` — `pg_dump -Fc` do schema `app` (negócio e também usuários, sessões e hashes de senha do Better Auth; nunca senhas em texto);
+- `images/...` — as imagens, copiadas da pasta de imagens (volume Docker);
+- `manifest.json` — id, datas, fuso, tipo, versões (app, PostgreSQL, migrations, formato 2), schema, contagens, tamanhos;
 - `checksums.sha256` — SHA-256 de todos os arquivos.
 
 Fluxo: verifica serviços e espaço → bloqueia gravações (poucos segundos) → exporta banco e imagens → confere consistência → libera → compacta como `.partial` → **reextrai e valida tudo** → só então publica (renomeia) → aplica retenção. Backup incompleto nunca é listado nem baixável.
@@ -36,14 +36,15 @@ Opção `-SemBackupDeSeguranca` existe, mas só use se aceitar o risco.
 Um backup só é **operacionalmente confiável após um teste de restauração bem-sucedido** — faça `-Testar` regularmente.
 
 ## Recuperação após reinstalação do ambiente
-Guarde **separadamente dos backups** (cofre de senhas, outro dispositivo): o conteúdo do `.env` (chaves e senhas) e o e-mail do administrador.
-1. Instale Docker/WSL/Node e obtenha o projeto (docs/INSTALACAO.md, passos 1–8). Use o mesmo `APP_DB_PASSWORD` ou defina novo (o papel é recriado por `db:setup`).
-2. `start.ps1`, `npm run db:migrate`, `npm run db:setup` (ambiente vazio, **sem** criar admin).
+Guarde **separadamente dos backups** (cofre de senhas, outro dispositivo): o conteúdo do `.env` (senhas e segredos) e o e-mail do administrador.
+1. Instale Docker/WSL/Node e obtenha o projeto (docs/INSTALACAO.md, passos 1–8). Use o mesmo `APP_DB_PASSWORD` ou defina novo (o papel é recriado por `db:setup`). `BETTER_AUTH_SECRET` e `STORAGE_SIGNING_SECRET` podem ser novos: só invalidam sessões e links já abertos.
+2. `start.ps1` (sobe o banco vazio e aplica as migrations e o papel do app automaticamente; **não** crie o admin: ele vem no backup).
 3. Copie o arquivo de backup para `C:\BertCruz3D\backups\manual\` (nome original). O `restore.ps1` usa apenas o arquivo `.tar.gz` (o `.meta.json` não é necessário para restaurar).
-4. `restore.ps1 -Arquivo NOME.tar.gz -Testar` e depois sem `-Testar`. Entre com o e-mail e a senha do administrador anteriores (os hashes são restaurados).
+4. `restore.ps1 -Arquivo NOME.tar.gz -Testar` e depois sem `-Testar`. Entre com o e-mail e a senha do administrador anteriores (os hashes são restaurados; as sessões antigas são apagadas, então todos entram de novo).
 Observação: as migrations do sistema reinstalado precisam ser as mesmas do backup; atualize o projeto para a mesma versão antes.
 
 ## Limitações
 - Sem criptografia dos arquivos (ver docs/SEGURANCA.md).
-- Restauração testada em banco temporário e num ciclo real de substituição no ambiente local; não em segundo ambiente Supabase completo.
-- Imagens órfãs no Storage (upload sem registro) não entram no backup (apenas as referenciadas pelo banco).
+- Backups do formato antigo (1, da época do Supabase) **não** são restauráveis nesta versão.
+- Restauração testada em banco temporário e num ciclo real de substituição no ambiente local; não numa segunda máquina.
+- Imagens órfãs na pasta de imagens (upload sem registro) não entram no backup (apenas as referenciadas pelo banco).

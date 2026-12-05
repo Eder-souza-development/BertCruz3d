@@ -13,10 +13,11 @@ backup-control/
 *.tar.gz
 *.dump
 *.tmp
-supabase/.branches/
-supabase/.temp/
 .DS_Store
 Thumbs.db
 *.log
 src/generated/
 *.tsbuildinfo
+
+# Sobras locais da CLI do Supabase (nao usada mais); podem conter segredos do ambiente antigo
+supabase/

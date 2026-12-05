@@ -1,41 +1,82 @@
-// Acesso ao Supabase Storage (bucket privado 'order-images') usando a chave de serviço, SOMENTE no servidor. O navegador só recebe URLs assinadas temporárias.
+// Armazenamento das imagens das vendas em DISCO (pasta privada, volume do servidor). SOMENTE servidor.
+// O navegador nunca recebe o caminho do disco: recebe uma URL temporária assinada (HMAC) que aponta para
+// /api/files/<caminho>?exp=...&sig=..., servida por src/app/api/files/[...path]/route.ts.
 import "server-only";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
 
-// Acesso ao Storage com a chave privilegiada, SOMENTE no servidor. O navegador so recebe URLs assinadas temporarias.
-export const IMAGES_BUCKET = "order-images";
 export const SIGNED_URL_TTL_SECONDS = 300;
+/** Mesma regra usada pelo backup-worker: segmentos simples, sem ".." e sem barras iniciais. */
+export const SAFE_OBJECT_PATH = /^(?!.*\.\.)[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/;
+export const CONTENT_TYPES: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
 
-const internalUrl = () => process.env.SUPABASE_INTERNAL_URL || process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const publicUrl = () => process.env.NEXT_PUBLIC_SUPABASE_URL!;
-
-let client: SupabaseClient | null = null;
-function storage() {
-  client ??= createClient(internalUrl(), process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
-  return client.storage.from(IMAGES_BUCKET);
+const baseDir = () => path.resolve(/*turbopackIgnore: true*/ process.env.STORAGE_DIR || "./storage-data");
+function secret() {
+  const s = process.env.STORAGE_SIGNING_SECRET;
+  if (!s || s.length < 32) throw new Error("STORAGE_SIGNING_SECRET ausente ou curto demais (mínimo 32 caracteres).");
+  return s;
 }
 
-/** A URL assinada nasce com o endereco interno (container); o navegador precisa do endereco publico local. */
-const toBrowserUrl = (signed: string) => (signed.startsWith(internalUrl()) ? publicUrl() + signed.slice(internalUrl().length) : signed);
+/** Caminho absoluto dentro da pasta de imagens; recusa qualquer caminho que escape dela. */
+export function resolveObject(objectPath: string): string {
+  if (!SAFE_OBJECT_PATH.test(objectPath)) throw new Error("caminho de arquivo inválido");
+  const root = baseDir();
+  const full = path.resolve(/*turbopackIgnore: true*/ root, objectPath);
+  if (!full.startsWith(root + path.sep)) throw new Error("caminho de arquivo inválido");
+  return full;
+}
 
-export async function putObject(path: string, data: Buffer, contentType: string, upsert = false): Promise<void> {
-  const { error } = await storage().upload(path, data, { contentType, upsert, cacheControl: "private, max-age=0" });
-  if (error) throw new Error(`storage upload falhou: ${error.message}`);
+const signature = (objectPath: string, exp: number) => crypto.createHmac("sha256", secret()).update(`${objectPath}\n${exp}`).digest("hex");
+
+/** Confere assinatura e validade de uma URL (comparação em tempo constante). */
+export function verifySignature(objectPath: string, exp: number, sig: string): boolean {
+  if (!Number.isFinite(exp) || exp * 1000 < Date.now()) return false;
+  const a = Buffer.from(signature(objectPath, exp));
+  const b = Buffer.from(sig);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+/** Grava o arquivo de forma atômica (temporário + rename). Com upsert=false, recusa sobrescrever. */
+export async function putObject(objectPath: string, data: Buffer, _contentType: string, upsert = false): Promise<void> {
+  const full = resolveObject(objectPath);
+  await fs.mkdir(/*turbopackIgnore: true*/ path.dirname(full), { recursive: true, mode: 0o700 });
+  if (!upsert) {
+    const exists = await fs.stat(/*turbopackIgnore: true*/ full).then(() => true, () => false);
+    if (exists) throw new Error("storage upload falhou: arquivo já existe");
+  }
+  const tmp = `${full}.${crypto.randomBytes(4).toString("hex")}.tmp`;
+  try {
+    await fs.writeFile(/*turbopackIgnore: true*/ tmp, data, { mode: 0o600 });
+    await fs.rename(/*turbopackIgnore: true*/ tmp, /*turbopackIgnore: true*/ full);
+  } catch (e) {
+    await fs.rm(/*turbopackIgnore: true*/ tmp, { force: true });
+    throw new Error(`storage upload falhou: ${(e as Error).message}`);
+  }
+}
+
+/** Lê o arquivo (null se não existir). */
+export async function getObject(objectPath: string): Promise<Buffer | null> {
+  try { return await fs.readFile(/*turbopackIgnore: true*/ resolveObject(objectPath)); } catch { return null; }
 }
 
 /** Melhor esforco: retorna os caminhos que NAO puderam ser removidos (candidatos a orfaos). */
 export async function removeObjects(paths: string[]): Promise<string[]> {
-  if (!paths.length) return [];
-  const { error } = await storage().remove(paths);
-  if (error) { console.error("[storage] falha ao remover objetos (possiveis orfaos):", paths.length); return paths; }
-  return [];
+  const failed: string[] = [];
+  for (const p of paths) {
+    try { await fs.rm(/*turbopackIgnore: true*/ resolveObject(p), { force: true }); } catch { failed.push(p); }
+  }
+  if (failed.length) console.error("[storage] falha ao remover arquivos (possiveis orfaos):", failed.length);
+  return failed;
 }
 
+/** Gera URLs temporárias (relativas ao site) para os caminhos informados. */
 export async function signPaths(paths: string[], expiresIn = SIGNED_URL_TTL_SECONDS): Promise<Map<string, string>> {
   const out = new Map<string, string>();
-  if (!paths.length) return out;
-  const { data, error } = await storage().createSignedUrls(paths, expiresIn);
-  if (error || !data) throw new Error("storage: falha ao assinar URLs");
-  for (const d of data) if (d.path && d.signedUrl) out.set(d.path, toBrowserUrl(d.signedUrl));
+  const exp = Math.floor(Date.now() / 1000) + expiresIn;
+  for (const p of paths) {
+    if (!SAFE_OBJECT_PATH.test(p)) continue;
+    out.set(p, `/api/files/${p.split("/").map(encodeURIComponent).join("/")}?exp=${exp}&sig=${signature(p, exp)}`);
+  }
   return out;
 }

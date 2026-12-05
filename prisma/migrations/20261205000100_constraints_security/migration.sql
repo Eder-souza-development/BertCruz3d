@@ -1,5 +1,5 @@
 -- Complemento SQL: CHECKs, indices parciais, singleton, triggers, RLS e privilegios minimos.
--- Nao altera schemas internos do Supabase (apenas referencia auth.users).
+-- Banco PostgreSQL puro (sem Supabase). A ligacao de profiles com a tabela de usuarios do Better Auth e criada na migration seguinte.
 
 -- updated_at com default (Prisma tambem preenche)
 ALTER TABLE app.profiles          ALTER COLUMN updated_at SET DEFAULT now();
@@ -12,10 +12,6 @@ ALTER TABLE app.order_images ALTER COLUMN id SET DEFAULT gen_random_uuid();
 ALTER TABLE app.pricing_settings ALTER COLUMN id SET DEFAULT gen_random_uuid();
 ALTER TABLE app.price_calculations ALTER COLUMN id SET DEFAULT gen_random_uuid();
 
--- profiles -> auth.users (sem cascata: remover conta Auth nao apaga dados administrativos)
-ALTER TABLE app.profiles
-  ADD CONSTRAINT profiles_auth_user_id_fkey FOREIGN KEY (auth_user_id)
-  REFERENCES auth.users(id) ON DELETE RESTRICT ON UPDATE NO ACTION;
 ALTER TABLE app.profiles ADD CONSTRAINT profiles_full_name_not_blank CHECK (btrim(full_name) <> '');
 
 -- orders
@@ -141,8 +137,8 @@ DO $$ BEGIN
   END IF;
 END $$;
 
-REVOKE ALL ON SCHEMA app FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON ALL TABLES IN SCHEMA app FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON SCHEMA app FROM PUBLIC;
+REVOKE ALL ON ALL TABLES IN SCHEMA app FROM PUBLIC;
 GRANT USAGE ON SCHEMA app TO bertcruz_app;
 GRANT SELECT ON ALL TABLES IN SCHEMA app TO bertcruz_app;
 GRANT INSERT, UPDATE ON app.profiles, app.orders, app.pricing_settings TO bertcruz_app;

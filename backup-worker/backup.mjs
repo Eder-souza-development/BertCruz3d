@@ -1,10 +1,10 @@
-// Execucao de um backup completo: manutencao -> pg_dump -> Storage -> verificacao -> pacote -> validacao -> publicacao -> retencao.
+// Execucao de um backup completo: manutencao -> pg_dump -> imagens -> verificacao -> pacote -> validacao -> publicacao -> retencao.
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { APP_VERSION, spaceError, NAME_RE, BACKUPS, BUCKET, CATEGORIES, CONTROL, FORMAT_VERSION, SAFE_OBJECT_PATH, WORK, clearMaintenance, downloadObject, fsFree, listBackups, log, pgEnv, psql, readJson, renewMaintenance, run, setMaintenance, servicesAvailable, sha256File, stamp, storageBucketInfo, localDate, writeJsonAtomic } from "./lib.mjs";
+import { APP_VERSION, spaceError, NAME_RE, BACKUPS, ARCHIVE_IMAGES, CATEGORIES, CONTROL, FORMAT_VERSION, SAFE_OBJECT_PATH, WORK, clearMaintenance, copyObjectOut, fsFree, listBackups, log, pgEnv, psql, readJson, renewMaintenance, run, setMaintenance, servicesAvailable, sha256File, stamp, localDate, writeJsonAtomic } from "./lib.mjs";
 
-const STEPS = [["preflight", "Verificando serviços e espaço em disco"], ["maintenance", "Bloqueando alterações administrativas"], ["database", "Exportando o banco de dados"], ["storage", "Exportando as imagens do Storage"], ["consistency", "Verificando consistência entre banco e imagens"], ["package", "Compactando o backup"], ["validate", "Validando o arquivo gerado"], ["publish", "Publicando e aplicando retenção"]];
+const STEPS = [["preflight", "Verificando serviços e espaço em disco"], ["maintenance", "Bloqueando alterações administrativas"], ["database", "Exportando o banco de dados"], ["storage", "Copiando as imagens"], ["consistency", "Verificando consistência entre banco e imagens"], ["package", "Compactando o backup"], ["validate", "Validando o arquivo gerado"], ["publish", "Publicando e aplicando retenção"]];
 const MAINT_TTL = 10 * 60_000;
 
 export const runFile = (id) => path.join(CONTROL, "runs", `${id}.json`);
@@ -29,7 +29,7 @@ const friendly = (e) => {
 };
 
 async function estimateBytes() {
-  const [db, img] = await Promise.all([psql("select coalesce(sum(pg_total_relation_size(c.oid)),0) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('app','auth') and c.relkind='r'"), psql("select coalesce(sum(size_bytes),0) from app.order_images")]);
+  const [db, img] = await Promise.all([psql("select coalesce(sum(pg_total_relation_size(c.oid)),0) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname = 'app' and c.relkind='r'"), psql("select coalesce(sum(size_bytes),0) from app.order_images")]);
   return Number(db) + Number(img);
 }
 
@@ -58,7 +58,7 @@ export async function runBackup({ id, kind, trigger, cfg, safetyBackup = false, 
     const spaceMsg = spaceError(free ? free.freeBytes : null, need);
     if (spaceMsg) throw new Error(spaceMsg);
     fs.rmSync(work, { recursive: true, force: true });
-    fs.mkdirSync(path.join(work, "storage", BUCKET), { recursive: true });
+    fs.mkdirSync(path.join(work, ARCHIVE_IMAGES), { recursive: true });
     rs.step("preflight", "done");
 
     // 2. janela de manutencao: bloqueia gravacoes administrativas e aguarda as em andamento
@@ -73,15 +73,15 @@ export async function runBackup({ id, kind, trigger, cfg, safetyBackup = false, 
     }
     rs.step("maintenance", "done");
 
-    // 3. banco (app + dados de autenticacao). pg_dump usa um unico snapshot consistente.
+    // 3. banco (schema app: negocio + usuarios/sessoes do Better Auth). pg_dump usa um unico snapshot consistente.
     rs.step("database");
     const dump = path.join(work, "database.dump");
-    await run("pg_dump", ["-Fc", "-Z", "6", "-n", "app", "-n", "auth", "--no-owner", "-f", dump], { env: pgEnv() });
+    await run("pg_dump", ["-Fc", "-Z", "6", "-n", "app", "--no-owner", "-f", dump], { env: pgEnv() });
     await run("pg_restore", ["-l", dump], { timeoutMs: 120_000 }); // o dump precisa ser legivel
     const counts = {
       orders: Number(await psql("select count(*) from app.orders")), images: Number(await psql("select count(*) from app.order_images")),
       calculations: Number(await psql("select count(*) from app.price_calculations")), profiles: Number(await psql("select count(*) from app.profiles")),
-      authUsers: Number(await psql("select count(*) from auth.users")), pricingSettings: Number(await psql("select count(*) from app.pricing_settings")),
+      users: Number(await psql("select count(*) from app.\"user\"")), pricingSettings: Number(await psql("select count(*) from app.pricing_settings")),
     };
     const pgVersion = (await psql("show server_version")).split(" ")[0];
     let migrations = [];
@@ -89,16 +89,15 @@ export async function runBackup({ id, kind, trigger, cfg, safetyBackup = false, 
     const refs = (await psql("select storage_path || '|' || mime_type || '|' || size_bytes from app.order_images order by storage_path")).split("\n").filter(Boolean).map((l) => { const [p, m, s] = l.split("|"); return { path: p, contentType: m, bytes: Number(s) }; });
     rs.step("database", "done");
 
-    // 4. Storage pela API suportada
+    // 4. Imagens (copia da pasta de imagens)
     rs.step("storage");
-    const bucket = await storageBucketInfo();
     const files = [];
     for (const r of refs) {
       if (!SAFE_OBJECT_PATH.test(r.path)) throw new Error("Caminho de imagem inválido no banco; backup abortado.");
-      const dest = path.join(work, "storage", BUCKET, r.path);
-      await downloadObject(r.path, dest);
+      const dest = path.join(work, ARCHIVE_IMAGES, r.path);
+      await copyObjectOut(r.path, dest);
       const st = fs.statSync(dest);
-      files.push({ path: `storage/${BUCKET}/${r.path}`, objectPath: r.path, contentType: r.contentType, bytes: st.size, sha256: await sha256File(dest) });
+      files.push({ path: `${ARCHIVE_IMAGES}/${r.path}`, objectPath: r.path, contentType: r.contentType, bytes: st.size, sha256: await sha256File(dest) });
     }
     rs.step("storage", "done");
 
@@ -121,8 +120,8 @@ export async function runBackup({ id, kind, trigger, cfg, safetyBackup = false, 
     const manifest = {
       id, formatVersion: FORMAT_VERSION, type: kind === "manual" ? "manual" : "automatic", category, trigger, safetyBackup,
       startedAt: new Date(startedMs).toISOString(), timezone: tz, appVersion: APP_VERSION, postgresVersion: pgVersion,
-      supabaseEnvironment: { kind: "supabase-cli-local", projectId: process.env.SUPABASE_PROJECT_ID || "bertcruz3d" },
-      migrations, schemas: ["app", "auth"], buckets: [bucket], counts,
+      environment: { kind: "docker-compose" },
+      migrations, schemas: ["app"], counts,
       files: { count: files.length, bytes: files.reduce((n, f) => n + f.bytes, 0), items: files.map(({ path: p, objectPath, contentType, bytes, sha256 }) => ({ path: p, objectPath, contentType, bytes, sha256 })) },
       database: { file: "database.dump", sha256: dumpSha, bytes: fs.statSync(dump).size },
       checksumsFile: "checksums.sha256",
@@ -133,7 +132,7 @@ export async function runBackup({ id, kind, trigger, cfg, safetyBackup = false, 
     fs.writeFileSync(path.join(work, "checksums.sha256"), lines.join("\n") + "\n", { mode: 0o600 });
     const targetDir = path.join(BACKUPS, category);
     partial = path.join(targetDir, `${name}.partial`);
-    await run("tar", ["-czf", partial, "-C", work, "database.dump", "storage", "manifest.json", "checksums.sha256"], { timeoutMs: 20 * 60_000 });
+    await run("tar", ["-czf", partial, "-C", work, "database.dump", ARCHIVE_IMAGES, "manifest.json", "checksums.sha256"], { timeoutMs: 20 * 60_000 });
     fs.chmodSync(partial, 0o600);
     rs.step("package", "done");
 
@@ -186,7 +185,7 @@ export async function validateArchive(file, { expect = null, keepDir = null } = 
       if (!fs.existsSync(f)) throw new Error(`Arquivo listado nos checksums não existe: ${m[2]}`);
       if ((await sha256File(f)) !== m[1]) throw new Error(`Checksum SHA-256 incorreto: ${m[2]}`);
     }
-    for (const it of manifest.files.items) { if (!SAFE_OBJECT_PATH.test(it.objectPath) || it.path !== `storage/${BUCKET}/${it.objectPath}` || !fs.existsSync(path.join(dir, it.path))) throw new Error("Imagem referenciada pelo manifesto ausente no pacote."); }
+    for (const it of manifest.files.items) { if (!SAFE_OBJECT_PATH.test(it.objectPath) || it.path !== `${ARCHIVE_IMAGES}/${it.objectPath}` || !fs.existsSync(path.join(dir, it.path))) throw new Error("Imagem referenciada pelo manifesto ausente no pacote."); }
     await run("pg_restore", ["-l", path.join(dir, "database.dump")], { timeoutMs: 120_000 });
     return manifest;
   } finally {

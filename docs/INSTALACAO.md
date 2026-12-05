@@ -17,8 +17,8 @@ wsl -l -v          # Ubuntu deve aparecer com VERSION 2
 ## 4. Docker Desktop
 Instale, abra e marque *Settings → General → Use the WSL 2 based engine*. Confirme: `docker info` e `docker compose version`.
 
-## 5. Supabase CLI
-Não precisa instalar globalmente: o projeto usa `npx supabase ...` (versão do `package.json`). A configuração está em `supabase/config.jsonc`.
+## 5. Banco de dados e login
+Nada a instalar à parte: o PostgreSQL 17 sobe como container do próprio projeto (`docker-compose.yml`) e o login usa o Better Auth, cujas tabelas ficam no mesmo banco. Não há Supabase. As imagens das vendas ficam num volume Docker.
 
 ## 6. Obter o projeto e instalar
 ```
@@ -34,39 +34,40 @@ powershell -ExecutionPolicy Bypass -File scripts\windows\setup.ps1
 Somente leitura; não instala nada. Avisos de "porta em uso" são normais se o sistema já estiver rodando.
 
 ## 8. Variáveis de ambiente (`.env`)
-`copy .env.example .env`. **Nunca versione nem compartilhe o `.env`.**
+`copy .env.example .env`. **Nunca versione nem compartilhe o `.env`.** Gere cada segredo com `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
 
 | Variável | Para quê |
 |---|---|
 | `APP_PORT`, `NEXT_PUBLIC_APP_URL` | porta e endereço do sistema (somente `127.0.0.1`) |
-| `NEXT_PUBLIC_SUPABASE_URL` | endereço do Supabase para o **navegador** (`http://127.0.0.1:54321`) |
-| `SUPABASE_INTERNAL_URL` | endereço do Supabase para os **containers** (`http://host.docker.internal:54321`) |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | chaves locais, obtidas após o primeiro `start` com `npx supabase status -o env` |
-| `DIRECT_URL` | conexão administrativa (migrations e backup) |
-| `DATABASE_URL`, `APP_DB_PASSWORD` | conexão do papel restrito `bertcruz_app`; escolha uma senha forte para `APP_DB_PASSWORD` (≠ `CHANGE_ME`) |
+| `DB_PORT` | porta do banco **neste computador** (padrão 5433, só `127.0.0.1`); os containers usam `db:5432` |
+| `DB_ADMIN_PASSWORD` | senha do superusuário `postgres` do container do banco (migrations e backup) |
+| `DIRECT_URL` | conexão administrativa usada pelos scripts no computador (mesma senha de `DB_ADMIN_PASSWORD`) |
+| `DATABASE_URL`, `APP_DB_PASSWORD` | conexão do papel restrito `bertcruz_app`; escolha uma senha forte para `APP_DB_PASSWORD` (diferente da de exemplo) |
+| `BETTER_AUTH_SECRET` | segredo do login (64 caracteres hexadecimais aleatórios). Trocar encerra todas as sessões |
+| `STORAGE_SIGNING_SECRET` | segredo das URLs temporárias de imagens (64 hexadecimais aleatórios) |
 | `BACKUP_HOST_DIR`, `BACKUP_CONTROL_DIR` | pastas do Windows para backups e controle (padrão `C:\BertCruz3D\backups` e `...\backup-control`) |
 
 ## 9. Iniciar os serviços
 ```
 powershell -ExecutionPolicy Bypass -File scripts\windows\start.ps1
 ```
-Cria as pastas de backup, sobe o Supabase local (`npx supabase start`, na primeira vez baixa imagens: demora) e a aplicação + backup-worker (`docker compose up -d --build`). Preencha as chaves do `.env` com `npx supabase status -o env` e rode `start.ps1` de novo.
+Cria as pastas de backup, sobe o banco, **aplica as migrations e prepara o papel `bertcruz_app` automaticamente** (na primeira vez baixa imagens: demora) e depois sobe a aplicação + backup-worker (`docker compose up -d --build`).
 
-## 10. Migrations e papel do aplicativo
+## 10. Migrations e papel do aplicativo (manual, se precisar)
 ```
 npm run db:migrate      # aplica prisma/migrations (SQL escrito à mão)
-npm run db:setup        # define a senha do papel bertcruz_app e cria o bucket privado de imagens
+npm run db:setup        # habilita o login do papel bertcruz_app com a senha do .env
 ```
-Ambos são idempotentes.
+Ambos são idempotentes e já são executados pelo `start.ps1`.
 
 ## 11. Criar o administrador inicial
 ```
 npm run admin:create -- --email seu@email.com --name "Seu Nome Completo"
 ```
-A senha (mínimo 8 caracteres) é pedida no terminal, sem eco, e não é gravada em arquivo. O comando também cria a configuração de preço padrão (R$ 55,00 por 100 g) sem sobrescrever valores existentes.
+A senha (mínimo 8 caracteres) é pedida no terminal, sem eco, e não é gravada em arquivo (só o hash, no banco). O comando também cria a configuração de preço padrão (R$ 55,00 por 100 g) sem sobrescrever valores existentes.
 
 ## 12. Acessar
-<http://localhost:3000> (Home) → **Entrar** → `/admin/login`. Recuperação de senha: "Esqueci a senha"; em ambiente local, o e-mail aparece no Mailpit em <http://127.0.0.1:54324>.
+<http://localhost:3000> (Home) → **Entrar** → `/admin/login`. **Esqueceu a senha?** Não há e-mail de recuperação (não existe serviço de e-mail). No computador do sistema, rode `npm run admin:reset-password -- --email seu@email.com`: a nova senha é pedida no terminal e todas as sessões abertas são encerradas.
 
 ## 13. Encerrar / reiniciar
 `scripts\windows\stop.ps1` (preserva todos os dados; nunca apaga volumes) · `scripts\windows\restart.ps1`.

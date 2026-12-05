@@ -1,6 +1,6 @@
 # BertCruz3D — Sistema administrativo de vendas e precificação 3D
 
-Sistema interno, de **um único administrador**, para uma empresa de impressão 3D: registro manual de vendas (um produto por venda), imagens, ciclo de vida (a fazer → concluída/cancelada), dashboard, calculadora de preço por gramas com histórico e backups. Roda **localmente no Windows 10** (Docker Desktop + WSL 2 + Supabase local).
+Sistema interno, de **um único administrador**, para uma empresa de impressão 3D: registro manual de vendas (um produto por venda), imagens, ciclo de vida (a fazer → concluída/cancelada), dashboard, calculadora de preço por gramas com histórico e backups. Roda **localmente no Windows 10** (Docker Desktop + WSL 2; banco PostgreSQL em container).
 
 > **Fora do escopo (de propósito):** clientes cadastrados, pagamentos, auditoria comercial, histórico de status, itens múltiplos por venda, exclusão definitiva de vendas, loja pública.
 
@@ -12,7 +12,7 @@ Sistema interno, de **um único administrador**, para uma empresa de impressão 
 | 2 | Criar o `.env` (ver [docs/INSTALACAO.md](docs/INSTALACAO.md)) | PowerShell | `copy .env.example .env` e preencher |
 | 3 | Instalar dependências | PowerShell | `npm ci` |
 | 4 | Iniciar tudo | PowerShell | `powershell -ExecutionPolicy Bypass -File scripts\windows\start.ps1` |
-| 5 | Migrations + papel do app | PowerShell | `npm run db:migrate` e `npm run db:setup` |
+| 5 | Migrations + papel do app | — | já feitas pelo `start.ps1` (manual: `npm run db:migrate` e `npm run db:setup`) |
 | 6 | Criar o administrador | PowerShell | `npm run admin:create -- --email SEU@EMAIL --name "Seu Nome"` (a senha é digitada, nunca gravada) |
 | 7 | Abrir | Navegador | <http://localhost:3000> → **Entrar** (`/admin/login`) |
 
@@ -20,7 +20,7 @@ Parar: `scripts\windows\stop.ps1` · Reiniciar: `scripts\windows\restart.ps1` ·
 
 ## Documentação
 
-- [docs/INSTALACAO.md](docs/INSTALACAO.md) — pré-requisitos, virtualização, WSL 2, Docker, Supabase CLI, `.env`, primeira execução, admin.
+- [docs/INSTALACAO.md](docs/INSTALACAO.md) — pré-requisitos, virtualização, WSL 2, Docker, `.env`, primeira execução, admin.
 - [docs/OPERACAO.md](docs/OPERACAO.md) — dia a dia: iniciar/parar, atualizar, testes, PowerShell × Bash, problemas comuns.
 - [docs/BACKUP-RESTAURACAO.md](docs/BACKUP-RESTAURACAO.md) — configuração, backup manual/automático, restauração, recuperação após reinstalação.
 - [docs/SEGURANCA.md](docs/SEGURANCA.md) — modelo de segurança, segredos, criptografia (pendente), cópia externa.
@@ -29,7 +29,7 @@ Parar: `scripts\windows\stop.ps1` · Reiniciar: `scripts\windows\restart.ps1` ·
 
 ## Stack
 
-Next.js 16 (App Router) · TypeScript · Tailwind · shadcn/ui · Prisma 7 + PostgreSQL 17 · Supabase local (Auth + Storage) · Docker Compose · backup-worker (Node + pg_dump) · Vitest · Playwright.
+Next.js 16 (App Router) · TypeScript · Tailwind · shadcn/ui · Prisma 7 + PostgreSQL 17 · Better Auth (login) · imagens em disco · Docker Compose · backup-worker (Node + pg_dump) · Vitest · Playwright.
 
 ## Estrutura
 

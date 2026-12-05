@@ -1,4 +1,4 @@
-﻿# start.ps1 - Inicia Supabase local e a aplicacao, aguardando disponibilidade.
+﻿# start.ps1 - Inicia o banco, aplica as migrations e sobe a aplicacao, aguardando disponibilidade.
 $ErrorActionPreference = 'Stop'   # qualquer erro interrompe o script
 # Trabalha sempre a partir da pasta do projeto, mesmo se chamado de outro lugar
 Set-Location (Resolve-Path "$PSScriptRoot\..\..")
@@ -10,9 +10,19 @@ if (-not (Test-Path .env)) { Write-Host "[ERRO] Arquivo .env ausente. Copie .env
 # Pastas externas de backup e controle (bind mounts do backup-worker)
 $envText = Get-Content .env -Raw
 foreach ($k in "BACKUP_HOST_DIR","BACKUP_CONTROL_DIR") { if ($envText -match "(?m)^$k=(.+)$") { New-Item -ItemType Directory -Force -Path $Matches[1].Trim() | Out-Null } }
-Write-Host "Iniciando Supabase local..."
-npx supabase start
-if ($LASTEXITCODE -ne 0) { Write-Host "[ERRO] Falha ao iniciar o Supabase." -ForegroundColor Red; exit 1 }
+# 3) Banco PostgreSQL: sobe e espera ficar saudavel
+Write-Host "Iniciando o banco de dados..."
+docker compose up -d db
+if ($LASTEXITCODE -ne 0) { Write-Host "[ERRO] Falha ao iniciar o banco." -ForegroundColor Red; exit 1 }
+for ($i = 0; $i -lt 40; $i++) {
+  if ((docker inspect -f "{{.State.Health.Status}}" bertcruz3d-db) -eq "healthy") { break }
+  Start-Sleep 2
+}
+# Migrations (idempotentes) e papel restrito da aplicacao
+npx prisma migrate deploy
+if ($LASTEXITCODE -ne 0) { Write-Host "[ERRO] Falha ao aplicar as migrations." -ForegroundColor Red; exit 1 }
+node scripts/db/setup.mjs
+if ($LASTEXITCODE -ne 0) { Write-Host "[ERRO] Falha ao preparar o papel da aplicacao." -ForegroundColor Red; exit 1 }
 # 4) Constroi (se mudou) e sobe a aplicacao e o backup-worker
 Write-Host "Iniciando aplicacao..."
 docker compose up -d --build

@@ -12,7 +12,7 @@
 Use sempre com `powershell -ExecutionPolicy Bypass -File ...` ou clicando com o botão direito → "Executar com o PowerShell".
 
 ## Atualizar a aplicação
-`scripts\windows\update.ps1`: faz **backup antes**, instala dependências (`npm ci`), aplica migrations pendentes, define o papel do app e reconstrói os containers. Se o backup falhar, a atualização é cancelada. Dados são preservados (ficam em volumes do Supabase e nas pastas do Windows).
+`scripts\windows\update.ps1`: faz **backup antes**, instala dependências (`npm ci`), aplica migrations pendentes, define o papel do app e reconstrói os containers. Se o backup falhar, a atualização é cancelada. Dados são preservados (ficam nos volumes Docker do banco e das imagens e nas pastas de backup do Windows; nunca use `docker compose down -v`).
 
 ## Testes
 ```
@@ -41,8 +41,9 @@ Comandos `docker compose ...` são iguais nos dois. Dentro dos containers use `d
 |---|---|---|
 | "Docker Desktop não está em execução" | Docker fechado | Abra o Docker Desktop e aguarde o ícone ficar estável |
 | Página não abre | containers parados | `status.ps1`; depois `start.ps1`; `logs.ps1` |
-| Imagens não carregam | Supabase parado ou URL assinada expirada (5 min) | `status.ps1`; recarregue a página |
-| Login "indisponível" | Supabase parado | `npx supabase status`; `start.ps1` |
+| Imagens não carregam | URL assinada expirada (5 min) ou volume de imagens indisponível | recarregue a página; `status.ps1`; `docker compose logs bertcruz3d-app` |
+| Login "indisponível" ou erro ao entrar | banco parado | `status.ps1`; `docker compose up -d db`; `start.ps1` |
+| Esqueci a senha | não há recuperação por e-mail | `npm run admin:reset-password -- --email seu@email.com` (no computador do sistema) |
 | Muitas tentativas de login | proteção contra força bruta (5 falhas/15 min) | aguarde 15 min ou reinicie o container da aplicação |
 | Seção Backup mostra "Indisponível" | backup-worker parado | `docker compose up -d backup-worker`; `docker compose logs backup-worker` |
 | Sistema "em manutenção" | restauração interrompida | conclua a restauração ou `restore.ps1 -Liberar` |

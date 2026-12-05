@@ -45,7 +45,7 @@ if (Get-Command node -ErrorAction SilentlyContinue) {
   if ($major -ge 20) { Ok "Node.js v$major (>= 20)" } else { Erro "Node.js v$major e antigo (necessario 20 ou superior)" }
 }
 
-foreach ($p in 3000, 54321, 54322, 54323, 54324) {
+foreach ($p in 3000, 5433) {
   if (Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue) { Aviso "Porta $p em uso (pode conflitar se nao for o proprio BertCruz3D)" } else { Ok "Porta $p livre" }
 }
 

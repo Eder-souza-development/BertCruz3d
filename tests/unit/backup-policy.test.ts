@@ -47,10 +47,10 @@ describe("espaco em disco", () => {
 });
 
 describe("compatibilidade de restauracao", () => {
-  const m = { formatVersion: 1, postgresVersion: "17.12", migrations: ["a", "b"] };
+  const m = { formatVersion: 2, postgresVersion: "17.12", migrations: ["a", "b"] };
   it("aceita ambiente identico", () => expect(compatibilityError(m, "17.9", ["a", "b"])).toBeNull());
   it("recusa formato, versao major e migrations diferentes", () => {
-    expect(compatibilityError({ ...m, formatVersion: 2 }, "17.9", ["a", "b"])).toContain("formato");
+    expect(compatibilityError({ ...m, formatVersion: 1 }, "17.9", ["a", "b"])).toContain("formato");
     expect(compatibilityError(m, "16.4", ["a", "b"])).toContain("PostgreSQL incompatível");
     expect(compatibilityError(m, "17.9", ["a"])).toContain("migrations");
     expect(compatibilityError(m, "17.9", ["a", "b", "c"])).toContain("migrations");

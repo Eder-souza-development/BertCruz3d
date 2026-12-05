@@ -18,9 +18,10 @@ RUN npx prisma generate && npm run build
 # 3) runner: imagem final de execução, sem código-fonte nem ferramentas de build.
 FROM node:22-alpine AS runner
 WORKDIR /app
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0 STORAGE_DIR=/images
 # uid/gid fixos e iguais aos do backup-worker: ambos leem/escrevem o diretorio de controle com permissao restrita (0600)
-RUN addgroup -S -g 10001 app && adduser -S -u 10001 -G app app
+RUN addgroup -S -g 10001 app && adduser -S -u 10001 -G app app \
+ && mkdir -p /images && chown app:app /images
 COPY --from=build --chown=app:app /app/public ./public
 COPY --from=build --chown=app:app /app/.next/standalone ./
 COPY --from=build --chown=app:app /app/.next/static ./.next/static

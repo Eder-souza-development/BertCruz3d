@@ -1,29 +1,14 @@
-import { createServerClient } from "@supabase/ssr";
+// Proxy (middleware do Next 16): redirecionamento OTIMISTA do painel quando não há cookie de sessão.
+// A autorização REAL acontece no servidor (requireAdmin / requireAdminApi: sessão válida no banco + perfil ADMIN).
+import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
-import { supabaseAnonKey, supabaseServerUrl } from "@/lib/supabase/config";
 
-const PUBLIC_ADMIN = ["/admin/login", "/admin/recuperar-senha", "/admin/redefinir-senha", "/admin/auth/callback"];
-
-// Renova a sessao e faz o redirecionamento otimista. A autorizacao REAL ocorre no servidor (requireAdmin).
-export async function proxy(request: NextRequest) {
-  let response = NextResponse.next({ request });
-  const supabase = createServerClient(supabaseServerUrl(), supabaseAnonKey(), {
-    cookies: {
-      getAll: () => request.cookies.getAll(),
-      setAll(list) {
-        list.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
-        list.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
-      },
-    },
-  });
-  const { data } = await supabase.auth.getClaims();
-
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (pathname.startsWith("/admin") && pathname !== "/admin" && !PUBLIC_ADMIN.includes(pathname) && !data?.claims) {
+  if (pathname.startsWith("/admin") && pathname !== "/admin" && pathname !== "/admin/login" && !getSessionCookie(request)) {
     return NextResponse.redirect(new URL("/admin/login", request.url));
   }
-  return response;
+  return NextResponse.next();
 }
 
 export const config = { matcher: ["/admin/:path*", "/api/:path*"] };
