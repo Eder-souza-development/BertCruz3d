@@ -1,13 +1,13 @@
-import { EmptyState } from "@/components/common/states";
 import { PageHeader } from "@/components/common/page-header";
+import { OrdersList } from "@/components/orders/orders-list";
 
 export const metadata = { title: "Vendas concluídas - BertCruz3D" };
 
-export default function Page() {
+export default function CompletedPage() {
   return (
     <>
-      <PageHeader title="Vendas concluídas" />
-      <EmptyState title="Em construção" description="Esta tela será implementada na Etapa 6." />
+      <PageHeader title="Vendas concluídas" description="Vendas marcadas como concluídas. Concluir não significa pagamento." />
+      <OrdersList status="COMPLETED" emptyTitle="Nenhuma venda concluída" emptyHint="Vendas concluídas aparecerão aqui." />
     </>
   );
 }

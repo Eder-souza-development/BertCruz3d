@@ -1,13 +1,13 @@
-import { EmptyState } from "@/components/common/states";
 import { PageHeader } from "@/components/common/page-header";
+import { OrderForm } from "@/components/orders/order-form";
 
 export const metadata = { title: "Nova venda - BertCruz3D" };
 
-export default function Page() {
+export default function NewOrderPage() {
   return (
     <>
-      <PageHeader title="Nova venda" />
-      <EmptyState title="Em construção" description="Esta tela será implementada na Etapa 6." />
+      <PageHeader title="Nova venda" description="Registre manualmente uma venda negociada externamente. Cada venda possui um produto." />
+      <OrderForm mode="create" />
     </>
   );
 }

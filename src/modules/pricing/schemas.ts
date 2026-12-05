@@ -14,6 +14,7 @@ export const weightSchema = z
 export const moneySchema = z
   .string({ error: "Informe o valor." })
   .trim()
+  .min(1, "Informe o valor.")
   .regex(/^\d{1,10}(\.\d{1,2})?$/, "Valor inválido. Use até 2 casas decimais.")
   .refine((v) => Number(v) > 0, "O valor deve ser maior que zero.");
 
