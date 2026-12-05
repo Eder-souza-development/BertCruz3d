@@ -1,0 +1,131 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["app"]
+}
+
+enum UserRole {
+  ADMIN
+
+  @@map("user_role")
+  @@schema("app")
+}
+
+enum OrderStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+
+  @@map("order_status")
+  @@schema("app")
+}
+
+model Profile {
+  id          String   @id @default(uuid()) @db.Uuid
+  authUserId  String   @unique @map("auth_user_id") @db.Uuid
+  fullName    String   @map("full_name") @db.VarChar(150)
+  role        UserRole @default(ADMIN)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  orders             Order[]
+  orderImages        OrderImage[]
+  pricingSettings    PricingSettings[]
+  priceCalculations  PriceCalculation[]
+
+  @@map("profiles")
+  @@schema("app")
+}
+
+model Order {
+  id                 String      @id @default(uuid()) @db.Uuid
+  productName        String      @map("product_name") @db.VarChar(150)
+  buyerName          String      @map("buyer_name") @db.VarChar(150)
+  description        String?     @db.VarChar(2000)
+  salePrice          Decimal     @map("sale_price") @db.Decimal(12, 2)
+  status             OrderStatus @default(PENDING)
+  notes              String?     @db.VarChar(2000)
+  saleDate           DateTime    @map("sale_date") @db.Date
+  completedAt        DateTime?   @map("completed_at") @db.Timestamptz(6)
+  cancelledAt        DateTime?   @map("cancelled_at") @db.Timestamptz(6)
+  cancellationReason String?     @map("cancellation_reason") @db.VarChar(2000)
+  createdBy          String      @map("created_by") @db.Uuid
+  createdAt          DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  creator Profile      @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  images  OrderImage[]
+
+  @@index([status])
+  @@index([saleDate])
+  @@index([createdAt])
+  @@index([status, saleDate])
+  @@index([status, completedAt])
+  @@index([status, cancelledAt])
+  @@index([createdBy])
+  @@map("orders")
+  @@schema("app")
+}
+
+model OrderImage {
+  id               String   @id @default(uuid()) @db.Uuid
+  orderId          String   @map("order_id") @db.Uuid
+  storagePath      String   @unique @map("storage_path")
+  originalFilename String   @map("original_filename") @db.VarChar(255)
+  mimeType         String   @map("mime_type") @db.VarChar(50)
+  sizeBytes        Int      @map("size_bytes")
+  width            Int
+  height           Int
+  isPrimary        Boolean  @default(false) @map("is_primary")
+  createdBy        String   @map("created_by") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  creator Profile @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([createdBy])
+  @@map("order_images")
+  @@schema("app")
+}
+
+model PricingSettings {
+  id              String   @id @default(uuid()) @db.Uuid
+  referenceWeight Decimal  @default(100) @map("reference_weight") @db.Decimal(12, 3)
+  referencePrice  Decimal  @default(55) @map("reference_price") @db.Decimal(12, 2)
+  updatedBy       String   @map("updated_by") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  updater Profile @relation(fields: [updatedBy], references: [id], onDelete: Restrict)
+
+  @@index([updatedBy])
+  @@map("pricing_settings")
+  @@schema("app")
+}
+
+model PriceCalculation {
+  id             String   @id @default(uuid()) @db.Uuid
+  productName    String   @map("product_name") @db.VarChar(150)
+  weightGrams    Decimal  @map("weight_grams") @db.Decimal(12, 3)
+  referenceWeight Decimal @map("reference_weight") @db.Decimal(12, 3)
+  referencePrice Decimal  @map("reference_price") @db.Decimal(12, 2)
+  pricePerGram   Decimal  @map("price_per_gram") @db.Decimal(18, 6)
+  percentage     Decimal  @db.Decimal(18, 6)
+  suggestedPrice Decimal  @map("suggested_price") @db.Decimal(20, 2)
+  createdBy      String   @map("created_by") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  creator Profile @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+  @@index([productName])
+  @@index([createdBy])
+  @@map("price_calculations")
+  @@schema("app")
+}
