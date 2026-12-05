@@ -3,7 +3,7 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";
-import { rateLimit } from "@/lib/rate-limit";
+import { clearFailures, isRateLimited, rateLimit, recordFailure } from "@/lib/rate-limit";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { loginSchema, newPasswordSchema, recoverySchema } from "./schemas";
 
@@ -22,20 +22,23 @@ export async function loginAction(_: FormState, form: FormData): Promise<FormSta
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { email, password } = parsed.data;
 
-  if (!rateLimit(`login:${await clientIp()}:${email}`, 5, WINDOW)) {
+  const key = `login:${await clientIp()}:${email}`;
+  if (isRateLimited(key, 5, WINDOW)) {
     return { error: "Muitas tentativas. Aguarde alguns minutos e tente novamente." };
   }
 
   const generic = { error: "E-mail ou senha inválidos." };
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error || !data.user) return generic;
+  if (error || !data.user) { recordFailure(key); return generic; }
 
   const profile = await prisma.profile.findUnique({ where: { authUserId: data.user.id } });
   if (!profile || profile.role !== "ADMIN") {
     await supabase.auth.signOut();
+    recordFailure(key);
     return generic; // autenticado mas nao e administrador
   }
+  clearFailures(key);
   redirect("/admin/dashboard");
 }
 

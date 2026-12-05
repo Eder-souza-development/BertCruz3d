@@ -113,4 +113,11 @@ test("recuperacao de senha por link enviado ao Mailpit", async ({ page, request 
   await expect(page.locator("p[role=alert]")).toBeVisible();
   await login(page, EMAIL, NEW_PASSWORD);
   await expect(page).toHaveURL(/\/admin\/dashboard/);
+
+  // Restaura a senha original para manter os testes repetiveis.
+  const h = { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, "Content-Type": "application/json" };
+  const users = await (await request.get(`${SB}/auth/v1/admin/users?per_page=200`, { headers: h })).json();
+  const id = users.users.find((u: { email: string }) => u.email === EMAIL).id;
+  const r = await request.put(`${SB}/auth/v1/admin/users/${id}`, { headers: h, data: { password: PASSWORD } });
+  expect(r.ok()).toBeTruthy();
 });
