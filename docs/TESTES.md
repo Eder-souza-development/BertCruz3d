@@ -7,7 +7,7 @@
 | Vitest (unitários + banco real): precificação, vendas, imagens, dashboard, backup (agenda, política, retenção, compatibilidade), schema/constraints | **122 de 122** |
 | Playwright (ponta a ponta contra o Docker): auth, layout, calculadora, vendas, imagens (API e interface), dashboard, backup, escopo | **68 de 68** (o teste do histórico da calculadora é intermitente; há `retries: 1`) |
 
-Após a troca do Supabase pelo Better Auth, também executado: suíte completa com o Supabase PARADO, backup real, restauração real (banco + imagens, com arquivo apagado e arquivo órfão), e `restore verify`. Antes (Windows/Docker): `setup.ps1`, `restart.ps1`, `docker compose down` + `up --build` (dados idênticos antes/depois), `backup.ps1`, `restore.ps1 -Testar`, restauração real com alteração marcada (revertida).
+Após a troca do Supabase pelo Better Auth, também executado: suíte completa e, depois, login e imagens (auth, images-api, images-ui) com o Supabase PARADO, backup real, restauração real (banco + imagens, com arquivo apagado e arquivo órfão), e `restore verify`. Antes (Windows/Docker): `setup.ps1`, `restart.ps1`, `docker compose down` + `up --build` (dados idênticos antes/depois), `backup.ps1`, `restore.ps1 -Testar`, restauração real com alteração marcada (revertida).
 
 ## O que **não** foi testado
 - Instalação limpa em outra máquina e `docker compose build --no-cache` do zero.
