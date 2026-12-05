@@ -5,6 +5,10 @@ services:
     build: .
     container_name: bertcruz3d-app
     env_file: .env
+    environment:
+      # Dentro do container, "localhost" nao e o host: usar host.docker.internal.
+      DATABASE_URL: postgresql://bertcruz_app:${APP_DB_PASSWORD}@host.docker.internal:54322/postgres
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
     ports:
       - "127.0.0.1:${APP_PORT:-3000}:3000"   # somente maquina local
     extra_hosts:
