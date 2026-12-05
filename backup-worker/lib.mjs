@@ -193,3 +193,27 @@ export function listBackups() {
   return out.sort((a, b) => (b.meta?.finishedAt ?? "").localeCompare(a.meta?.finishedAt ?? "") || b.name.localeCompare(a.name));
 }
 export const fsFree = (dir) => { try { const s = fs.statfsSync(dir); return { freeBytes: Number(s.bavail) * Number(s.bsize), totalBytes: Number(s.blocks) * Number(s.bsize) }; } catch { return null; } };
+
+// ---------- regras puras (testadas em tests/unit) ----------
+/** Decide se o worker deve iniciar um backup programado agora. Nunca dispara com o automatico desativado (inclui recuperacao). */
+export function scheduleDecision({ cfg, now, lastSuccessMs, lastAttemptMs, servicesOk }) {
+  if (!cfg.enabled) return { run: false, reason: "disabled" };
+  const slot = lastSlot(cfg, now);
+  if (slot === null) return { run: false, reason: "no-slot" };
+  if (lastSuccessMs >= slot) return { run: false, reason: "up-to-date" };
+  if (now - lastAttemptMs <= 30 * 60_000) return { run: false, reason: "cooldown" };
+  if (!servicesOk) return { run: false, reason: "services-unavailable" };
+  return { run: true, trigger: now - slot > 15 * 60_000 ? "recovered" : "scheduled", slot };
+}
+/** Mensagem de erro (ou null) se o espaco livre nao comporta a operacao. */
+export function spaceError(freeBytes, needBytes) {
+  if (freeBytes === null || freeBytes === undefined) return null; // nao mensuravel
+  return freeBytes < needBytes ? `Espaço em disco insuficiente: disponível ${(freeBytes / 1e6).toFixed(0)} MB, necessário cerca de ${(needBytes / 1e6).toFixed(0)} MB.` : null;
+}
+/** Mensagem de erro (ou null) se o backup nao puder ser restaurado neste ambiente sem migracao validada. */
+export function compatibilityError(manifest, serverVersion, currentMigrations) {
+  if (manifest.formatVersion !== FORMAT_VERSION) return "Versão do formato de backup incompatível.";
+  if (String(serverVersion).split(".")[0] !== String(manifest.postgresVersion).split(".")[0]) return `PostgreSQL incompatível (backup ${manifest.postgresVersion}, atual ${serverVersion}).`;
+  if (JSON.stringify(currentMigrations) !== JSON.stringify(manifest.migrations)) return "As migrations do backup diferem das do sistema atual. Não há procedimento de migração validado para restaurar este backup.";
+  return null;
+}

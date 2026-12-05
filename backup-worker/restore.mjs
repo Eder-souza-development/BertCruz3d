@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline/promises";
 import { runBackup, validateArchive } from "./backup.mjs";
-import { BACKUPS, BUCKET, CATEGORIES, MAINT_FILE, NAME_RE, SAFE_OBJECT_PATH, WORK, clearMaintenance, fsFree, listObjectPaths, loadConfig, pgEnv, psql, readJson, removeObjectsApi, run, servicesAvailable, setMaintenance, uploadObject, CONTROL } from "./lib.mjs";
+import { compatibilityError, spaceError, BACKUPS, BUCKET, CATEGORIES, MAINT_FILE, NAME_RE, SAFE_OBJECT_PATH, WORK, clearMaintenance, fsFree, listObjectPaths, loadConfig, pgEnv, psql, readJson, removeObjectsApi, run, servicesAvailable, setMaintenance, uploadObject, CONTROL } from "./lib.mjs";
 
 const out = (m) => console.log(m);
 const [, , cmd, fileArg, ...flags] = process.argv;
@@ -19,7 +19,6 @@ function resolveBackup(arg) {
   for (const c of CATEGORIES) { const p = path.join(BACKUPS, c, name); if (fs.existsSync(p)) return p; }
   throw new Error("Arquivo não encontrado nas pastas de backup autorizadas.");
 }
-const major = (v) => String(v).split(".")[0];
 
 async function checks(manifest, extractDir, { live }) {
   const errs = [];
@@ -85,11 +84,12 @@ async function restore(file) {
     const manifest = await validateArchive(file, { keepDir: extract });
     out("2/8 Verificando compatibilidade...");
     const serverVer = await psql("show server_version");
-    if (major(serverVer) !== major(manifest.postgresVersion)) throw new Error(`PostgreSQL incompatível (backup ${manifest.postgresVersion}, atual ${serverVer}).`);
     let current = []; try { current = (await psql("select migration_name from public._prisma_migrations order by migration_name")).split("\n").filter(Boolean); } catch { /* ausente */ }
-    if (JSON.stringify(current) !== JSON.stringify(manifest.migrations)) throw new Error("As migrations do backup diferem das do sistema atual. Não há procedimento de migração validado para restaurar este backup.");
+    const incompatible = compatibilityError(manifest, serverVer, current);
+    if (incompatible) throw new Error(incompatible);
     const free = fsFree(BACKUPS); const need = manifest.files.bytes + manifest.database.bytes;
-    if (free && free.freeBytes < need * 2) throw new Error("Espaço em disco insuficiente para restaurar.");
+    const spaceMsg = spaceError(free ? free.freeBytes : null, need * 2);
+    if (spaceMsg) throw new Error(spaceMsg);
     out(`    Backup de ${manifest.startedAt}: ${manifest.counts.orders} venda(s), ${manifest.counts.images} imagem(ns).`);
     out("\nATENÇÃO: os dados ATUAIS (vendas, imagens, cálculos, configurações e usuários) serão SUBSTITUÍDOS pelos do backup.");
     out("Alterações feitas depois dessa data serão perdidas. Um backup de segurança do estado atual será criado antes.");

@@ -2,7 +2,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { APP_VERSION, NAME_RE, BACKUPS, BUCKET, CATEGORIES, CONTROL, FORMAT_VERSION, SAFE_OBJECT_PATH, WORK, clearMaintenance, downloadObject, fsFree, listBackups, log, pgEnv, psql, readJson, renewMaintenance, run, setMaintenance, servicesAvailable, sha256File, stamp, storageBucketInfo, localDate, writeJsonAtomic } from "./lib.mjs";
+import { APP_VERSION, spaceError, NAME_RE, BACKUPS, BUCKET, CATEGORIES, CONTROL, FORMAT_VERSION, SAFE_OBJECT_PATH, WORK, clearMaintenance, downloadObject, fsFree, listBackups, log, pgEnv, psql, readJson, renewMaintenance, run, setMaintenance, servicesAvailable, sha256File, stamp, storageBucketInfo, localDate, writeJsonAtomic } from "./lib.mjs";
 
 const STEPS = [["preflight", "Verificando serviços e espaço em disco"], ["maintenance", "Bloqueando alterações administrativas"], ["database", "Exportando o banco de dados"], ["storage", "Exportando as imagens do Storage"], ["consistency", "Verificando consistência entre banco e imagens"], ["package", "Compactando o backup"], ["validate", "Validando o arquivo gerado"], ["publish", "Publicando e aplicando retenção"]];
 const MAINT_TTL = 10 * 60_000;
@@ -55,7 +55,8 @@ export async function runBackup({ id, kind, trigger, cfg, safetyBackup = false, 
     for (const c of CATEGORIES) fs.mkdirSync(path.join(BACKUPS, c), { recursive: true, mode: 0o700 });
     const need = (await estimateBytes()) * 3 + 200 * 1024 * 1024; // dump + imagens + pacote + margem
     const free = fsFree(BACKUPS);
-    if (free && free.freeBytes < need) throw new Error(`Espaço em disco insuficiente: disponível ${(free.freeBytes / 1e6).toFixed(0)} MB, necessário cerca de ${(need / 1e6).toFixed(0)} MB.`);
+    const spaceMsg = spaceError(free ? free.freeBytes : null, need);
+    if (spaceMsg) throw new Error(spaceMsg);
     fs.rmSync(work, { recursive: true, force: true });
     fs.mkdirSync(path.join(work, "storage", BUCKET), { recursive: true });
     rs.step("preflight", "done");

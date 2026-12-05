@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { createRunRecord, runBackup, runFile } from "./backup.mjs";
-import { APP_VERSION, BACKUPS, CATEGORIES, CONTROL, MAINT_FILE, clearMaintenance, fsFree, lastSlot, listBackups, loadConfig, log, nextSlot, readJson, servicesAvailable, WORK, writeJsonAtomic } from "./lib.mjs";
+import { APP_VERSION, BACKUPS, CATEGORIES, CONTROL, MAINT_FILE, clearMaintenance, fsFree, scheduleDecision, listBackups, loadConfig, log, nextSlot, readJson, servicesAvailable, WORK, writeJsonAtomic } from "./lib.mjs";
 
 const startedAt = new Date().toISOString();
 const STATE_FILE = path.join(CONTROL, "state.json");
@@ -83,16 +83,11 @@ async function tick() {
   if (newReqs) for (const r of newReqs) { createRunRecord(r.id, "manual", "manual"); pending.push(r.id); }
   if (busy) return;
   if (pending.length) { const id = pending.shift(); void execute({ id, kind: "manual", trigger: "manual" }); return; }
-  if (!config.enabled) return;
-  const slot = lastSlot(config, Date.now());
-  if (slot === null) return;
-  const needs = lastAutoSuccessMs() < slot;
-  const cooled = Date.now() - (state.lastAutoAttemptAt ?? 0) > 30 * 60_000; // nao insiste em falhas a cada ciclo
-  if (!needs || !cooled) return;
-  if (!lastServices.ok) { log(`backup programado adiado: ${lastServices.reason}`); return; }
+  const d = scheduleDecision({ cfg: config, now: Date.now(), lastSuccessMs: lastAutoSuccessMs(), lastAttemptMs: state.lastAutoAttemptAt ?? 0, servicesOk: lastServices.ok });
+  if (!d.run) { if (d.reason === "services-unavailable") log(`backup programado adiado: ${lastServices.reason}`); return; }
   const id = crypto.randomUUID();
   createRunRecord(id, "automatic", "scheduled");
-  const trigger = Date.now() - slot > 15 * 60_000 ? "recovered" : "scheduled"; // horario perdido (PC desligado/suspenso)
+  const trigger = d.trigger; // "recovered" quando o horario foi perdido (PC desligado/suspenso)
   state.lastAutoAttemptAt = Date.now(); saveState();
   void execute({ id, kind: trigger === "recovered" ? "recovery" : "automatic", trigger });
 }
