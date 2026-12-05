@@ -152,6 +152,7 @@ test("historico: busca, ordenacao, paginacao, detalhes e exclusao com confirmaca
     expect(r.status()).toBe(201);
   }
   await page.goto("/admin/calculadora/historico");
+  await page.waitForLoadState("networkidle"); // hidratar antes de digitar
   await page.getByLabel("Buscar pelo nome da peça").fill(TAG.toLowerCase()); // sem distincao de maiusculas
   await expect(page.getByText("13 cálculos")).toBeVisible();
   await expect(page.getByText("Página 1 de 2")).toBeVisible();
