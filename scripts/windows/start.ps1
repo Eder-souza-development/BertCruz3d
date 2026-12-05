@@ -4,6 +4,9 @@ Set-Location (Resolve-Path "$PSScriptRoot\..\..")
 docker info *> $null
 if ($LASTEXITCODE -ne 0) { Write-Host "[ERRO] Docker Desktop nao esta em execucao." -ForegroundColor Red; exit 1 }
 if (-not (Test-Path .env)) { Write-Host "[ERRO] Arquivo .env ausente. Copie .env.example para .env e preencha." -ForegroundColor Red; exit 1 }
+# Pastas externas de backup e controle (bind mounts do backup-worker)
+$envText = Get-Content .env -Raw
+foreach ($k in "BACKUP_HOST_DIR","BACKUP_CONTROL_DIR") { if ($envText -match "(?m)^$k=(.+)$") { New-Item -ItemType Directory -Force -Path $Matches[1].Trim() | Out-Null } }
 Write-Host "Iniciando Supabase local..."
 npx supabase start
 if ($LASTEXITCODE -ne 0) { Write-Host "[ERRO] Falha ao iniciar o Supabase." -ForegroundColor Red; exit 1 }

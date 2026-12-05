@@ -1,5 +1,5 @@
 # Supabase local roda via Supabase CLI (npx supabase start). Aqui: apenas a aplicacao.
-# backup-worker sera adicionado na Etapa 8.
+# backup-worker: backups manuais/automaticos. Comunica-se com a aplicacao por um diretorio de controle (JSON), sem socket Docker.
 services:
   bertcruz3d-app:
     build: .
@@ -9,10 +9,42 @@ services:
       # Dentro do container, "localhost" nao e o host: usar host.docker.internal.
       DATABASE_URL: postgresql://bertcruz_app:${APP_DB_PASSWORD}@host.docker.internal:54322/postgres
       NEXT_PUBLIC_APP_URL: http://localhost:3000
+      CONTROL_DIR: /control
+      BACKUP_DIR: /backups
     ports:
       - "127.0.0.1:${APP_PORT:-3000}:3000"   # somente maquina local
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - "${BACKUP_CONTROL_DIR:-./backup-control}:/control"        # configuracao, pedidos e estado (leitura e escrita)
+      - "${BACKUP_HOST_DIR:-./backups}:/backups:ro"              # somente leitura: listar e baixar
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  backup-worker:
+    build: ./backup-worker
+    container_name: bertcruz3d-backup-worker
+    environment:
+      BACKUP_DB_URL: ${DIRECT_URL}
+      SUPABASE_INTERNAL_URL: ${SUPABASE_INTERNAL_URL}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      CONTROL_DIR: /control
+      BACKUP_DIR: /backups
+      WORK_DIR: /work
+      TZ: America/Sao_Paulo
+    volumes:
+      - "${BACKUP_CONTROL_DIR:-./backup-control}:/control"
+      - "${BACKUP_HOST_DIR:-./backups}:/backups"
+      - backup-work:/work
     extra_hosts:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # Sem socket Docker, sem modo privilegiado, sem portas publicadas.
+
+volumes:
+  backup-work:

@@ -1,6 +1,7 @@
 import "server-only";
 import { ZodError } from "zod";
 import { requireAdminApi, type AdminContext } from "@/modules/auth/session";
+import { getMaintenance } from "@/modules/backup/control";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public code?: string, public extra?: Record<string, unknown>) { super(message); }
@@ -23,6 +24,13 @@ export function adminRoute(handler: Handler) {
       if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {
         const origin = req.headers.get("origin");
         if (origin && !allowedOrigins().includes(origin)) return Response.json({ error: "Origem não permitida." }, { status: 403 });
+      }
+      // Janela de manutencao (backup/restauracao): bloqueia gravacoes para garantir backup consistente.
+      const maint = getMaintenance();
+      if (maint) {
+        const isBackupApi = new URL(req.url).pathname.startsWith("/api/backup");
+        const write = !["GET", "HEAD", "OPTIONS"].includes(req.method);
+        if (maint.mode === "restore" || (write && !isBackupApi)) return Response.json({ error: maint.mode === "restore" ? "Sistema em manutenção (restauração em andamento)." : "Backup em andamento: alterações temporariamente bloqueadas. Tente novamente em instantes.", code: "MAINTENANCE" }, { status: 503, headers: { "Retry-After": "30" } });
       }
       const auth = await requireAdminApi();
       if ("response" in auth) return auth.response;
