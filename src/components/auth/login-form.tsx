@@ -1,3 +1,4 @@
+// Formulário de login (react-hook-form + Zod) que chama a Server Action de login.
 "use client";
 import Link from "next/link";
 import { useActionState } from "react";

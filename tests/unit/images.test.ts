@@ -1,3 +1,4 @@
+// Testes unitários da validação de imagens: assinatura, extensão, corrompidas, EXIF removido, dimensões.
 import sharp, { type Sharp } from "sharp";
 import { describe, expect, it } from "vitest";
 import { detectMime, processImage, sanitizeFilename } from "@/modules/orders/images/process";

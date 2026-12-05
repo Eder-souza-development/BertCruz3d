@@ -1,3 +1,4 @@
+// Página para pedir o e-mail de recuperação de senha.
 import { AuthCard } from "@/components/auth/auth-card";
 import { RecoveryForm } from "@/components/auth/recovery-form";
 

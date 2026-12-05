@@ -1,3 +1,4 @@
+// Campo de senha com botão para mostrar/ocultar.
 "use client";
 import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";

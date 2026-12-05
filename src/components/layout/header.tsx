@@ -1,3 +1,4 @@
+// Cabeçalho do painel: menu em gaveta no celular, nome do administrador e botão Sair.
 "use client";
 import { LogOut, Menu } from "lucide-react";
 import Link from "next/link";

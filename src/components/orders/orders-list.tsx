@@ -1,3 +1,4 @@
+// Lista paginada de vendas por status, com busca, ordenação, filtro de datas e soma dos valores.
 "use client";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -11,9 +12,11 @@ import type { OrderListItem } from "@/modules/orders/service";
 import type { OrderStatus } from "@/modules/orders/transitions";
 import { OrderCard } from "./order-card";
 
+// Resposta da API de listagem (uma página de vendas + total e soma dos valores do filtro).
 type Page = { items: OrderListItem[]; page: number; totalPages: number; total: number; sumSalePrice: string };
 type Loaded = { key: string; data: Page | null; error?: string };
 
+/** Lista de vendas de um status. "onChanged" (mudança de status) recarrega a lista. */
 export function OrdersList({ status, emptyTitle, emptyHint }: { status: OrderStatus; emptyTitle: string; emptyHint?: string }) {
   const [q, setQ] = useState(""); const [dq, setDq] = useState("");
   const [from, setFrom] = useState(""); const [to, setTo] = useState("");
@@ -21,14 +24,17 @@ export function OrdersList({ status, emptyTitle, emptyHint }: { status: OrderSta
   const [reload, setReload] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
 
+  // Busca com atraso (debounce de 300 ms): só consulta o servidor quando a pessoa para de digitar e volta à página 1.
   useEffect(() => { const t = setTimeout(() => { setDq(q); setPage(1); }, 300); return () => clearTimeout(t); }, [q]);
 
   const params = new URLSearchParams({ status, page: String(page) });
   if (dq) params.set("q", dq);
   if (from) params.set("from", from);
   if (to) params.set("to", to);
+  // "key" identifica a consulta atual (filtros + contador de recarga). Serve para saber se o que está na tela é a resposta mais nova.
   const key = `${params}|${reload}`;
 
+  // Busca os dados quando a consulta muda. O AbortController cancela a anterior: uma resposta antiga nunca sobrescreve a nova.
   useEffect(() => {
     const ctl = new AbortController();
     void (async () => {

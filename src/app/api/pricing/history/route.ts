@@ -1,3 +1,4 @@
+// GET lista o histórico de cálculos e POST salva um cálculo manualmente.
 import { adminRoute, readJson } from "@/lib/api";
 import { historyQuerySchema, saveCalculationSchema } from "@/modules/pricing/schemas";
 import { listCalculations, saveCalculation } from "@/modules/pricing/history/service";

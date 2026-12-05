@@ -1,3 +1,4 @@
+// Testes das regras do backup: quando executar (inclui horário perdido), espaço em disco e compatibilidade de restauração.
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG, compatibilityError, scheduleDecision, spaceError } from "../../backup-worker/lib.mjs";
 

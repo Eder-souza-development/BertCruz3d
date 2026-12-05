@@ -1,3 +1,4 @@
+// Ajudantes dos testes e2e: credenciais do administrador de TESTE (variáveis de ambiente) e função de login.
 import { expect, type Page } from "@playwright/test";
 
 export const EMAIL = process.env.E2E_ADMIN_EMAIL!;

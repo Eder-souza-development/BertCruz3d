@@ -1,3 +1,4 @@
+// Testes unitários das regras de vendas: transições de status e validações.
 import { describe, expect, it } from "vitest";
 import { canEdit, canTransition, type OrderStatus } from "@/modules/orders/transitions";
 import { createOrderSchema, ordersQuerySchema, statusChangeSchema, updateOrderSchema } from "@/modules/orders/schemas";

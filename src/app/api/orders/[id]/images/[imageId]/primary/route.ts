@@ -1,3 +1,4 @@
+// PATCH define a imagem como principal da venda.
 import { adminRoute } from "@/lib/api";
 import { uuidParam } from "@/modules/orders/images/http";
 import { setPrimary } from "@/modules/orders/images/service";

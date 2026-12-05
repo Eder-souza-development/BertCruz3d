@@ -1,3 +1,4 @@
+// GET lista vendas (filtros, paginação) e POST cria uma venda (idempotente pelo id enviado pelo cliente).
 import { adminRoute, readJson } from "@/lib/api";
 import { createOrderSchema, ordersQuerySchema } from "@/modules/orders/schemas";
 import { createOrder, listOrders } from "@/modules/orders/service";

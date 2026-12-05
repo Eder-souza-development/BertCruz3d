@@ -1,3 +1,4 @@
+// Área de arrastar-e-soltar (ou clicar) para escolher imagens; respeita o limite restante.
 "use client";
 import { ImagePlus } from "lucide-react";
 import { useId, useRef, useState } from "react";

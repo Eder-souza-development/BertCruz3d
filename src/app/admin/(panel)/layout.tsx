@@ -1,3 +1,5 @@
+// Layout do painel logado: exige administrador, mostra menu lateral e cabeçalho, avisa quando há backup em andamento
+// e bloqueia a tela durante uma restauração (modo de manutenção).
 import type { ReactNode } from "react";
 import { Header } from "@/components/layout/header";
 import { Sidebar } from "@/components/layout/sidebar";

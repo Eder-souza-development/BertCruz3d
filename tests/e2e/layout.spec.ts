@@ -1,3 +1,4 @@
+// Testes de ponta a ponta do layout: Home pública, menu lateral no desktop, gaveta no celular e capturas de tela.
 import { expect, test, type Page } from "@playwright/test";
 
 const EMAIL = process.env.E2E_ADMIN_EMAIL!;

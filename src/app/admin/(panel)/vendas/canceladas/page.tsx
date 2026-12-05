@@ -1,3 +1,4 @@
+// Lista de vendas CANCELLED (somente consulta; podem ser restauradas).
 import { PageHeader } from "@/components/common/page-header";
 import { OrdersList } from "@/components/orders/orders-list";
 

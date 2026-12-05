@@ -1,3 +1,4 @@
+// Cartão de venda usado nas listas: imagem principal, comprador, valor, datas e ações.
 import Link from "next/link";
 import { Eye, Pencil } from "lucide-react";
 import { ImagePlaceholder } from "@/components/images/image-placeholder";

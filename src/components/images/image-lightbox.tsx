@@ -1,3 +1,4 @@
+// Visualização ampliada com setas, teclado (←, →, Esc) e renovação da URL assinada se expirar.
 "use client";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect } from "react";

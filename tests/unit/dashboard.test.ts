@@ -1,3 +1,4 @@
+// Testes unitários dos períodos do dashboard (fuso de São Paulo) e do filtro.
 import { describe, expect, it } from "vitest";
 import { monthMinus, monthRange, resolvePeriod, todayIso } from "@/modules/dashboard/period";
 import { dashboardQuerySchema } from "@/modules/dashboard/schemas";

@@ -1,3 +1,5 @@
+// Ponte entre a aplicação e o backup-worker. A aplicação NÃO executa backups: só grava JSON no diretório de controle
+// (pedidos e configuração) e lê o estado que o worker publica (heartbeat, execuções, lista de arquivos).
 import "server-only";
 import crypto from "node:crypto";
 import fs from "node:fs";

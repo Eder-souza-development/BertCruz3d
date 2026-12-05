@@ -1,3 +1,4 @@
+// Layout raiz: fonte, idioma pt-BR e metadados globais. Envolve todas as páginas do sistema.
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";

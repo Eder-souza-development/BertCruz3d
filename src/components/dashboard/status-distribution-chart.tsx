@@ -1,3 +1,4 @@
+// Gráfico de rosca (SVG) com a distribuição por status, quantidade, percentual e valor.
 import { formatBRL } from "@/lib/format";
 import type { DashboardData } from "@/modules/dashboard/service";
 

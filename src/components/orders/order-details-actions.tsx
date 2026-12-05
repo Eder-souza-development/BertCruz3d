@@ -1,3 +1,4 @@
+// Botões de ação da página de detalhes (editar e mudar status).
 "use client";
 import { Pencil } from "lucide-react";
 import Link from "next/link";

@@ -1,13 +1,24 @@
+// ============================================================================
+// Modelo de dados do BertCruz3D (PostgreSQL, schema "app"). Apenas 5 tabelas de negócio:
+//   profiles, orders, order_images, pricing_settings, price_calculations.
+// IMPORTANTE: as regras de integridade mais fortes (CHECKs, triggers, índices parciais, RLS e privilégios)
+// ficam nas migrations SQL escritas à mão (prisma/migrations), não aqui. Este arquivo mapeia nomes e tipos
+// para o Prisma Client; o banco é criado pelas migrations (prisma migrate deploy).
+// ============================================================================
+
+// Gera o cliente em src/generated/prisma (ignorado pelo Git; criado em `prisma generate`).
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
 }
 
+// A URL de conexão vem de prisma.config.ts (DIRECT_URL); a aplicação usa DATABASE_URL via adaptador pg.
 datasource db {
   provider = "postgresql"
   schemas  = ["app"]
 }
 
+// Papéis de usuário. Só existe ADMIN (sistema de um único administrador).
 enum UserRole {
   ADMIN
 
@@ -15,6 +26,8 @@ enum UserRole {
   @@schema("app")
 }
 
+// Estados da venda. Transições válidas: PENDING→COMPLETED|CANCELLED, COMPLETED→PENDING, CANCELLED→PENDING.
+// (COMPLETED↔CANCELLED direto é bloqueado no banco por trigger e na aplicação.)
 enum OrderStatus {
   PENDING
   COMPLETED
@@ -24,8 +37,11 @@ enum OrderStatus {
   @@schema("app")
 }
 
+// Perfil do administrador: liga o usuário do Supabase Auth (auth.users) ao sistema.
+// Sem uma linha aqui com role ADMIN, ninguém acessa o painel, mesmo com login válido.
 model Profile {
   id          String   @id @default(uuid()) @db.Uuid
+  // id do usuário em auth.users (Supabase). Único: um perfil por usuário.
   authUserId  String   @unique @map("auth_user_id") @db.Uuid
   fullName    String   @map("full_name") @db.VarChar(150)
   role        UserRole @default(ADMIN)
@@ -41,15 +57,20 @@ model Profile {
   @@schema("app")
 }
 
+// Venda manual de UM produto. Sem cliente cadastrado e sem pagamento (fora do escopo).
+// Nunca é excluída (o papel da aplicação não tem DELETE); cancelar é mudar o status.
 model Order {
   id                 String      @id @default(uuid()) @db.Uuid
   productName        String      @map("product_name") @db.VarChar(150)
   buyerName          String      @map("buyer_name") @db.VarChar(150)
   description        String?     @db.VarChar(2000)
+  // Valor combinado fora do sistema, em reais com 2 casas (CHECK > 0 no banco). Decimal exato, nunca float.
   salePrice          Decimal     @map("sale_price") @db.Decimal(12, 2)
   status             OrderStatus @default(PENDING)
   notes              String?     @db.VarChar(2000)
+  // Data civil da venda (sem hora). Interpretada no fuso America/Sao_Paulo.
   saleDate           DateTime    @map("sale_date") @db.Date
+  // Datas e motivo abaixo são preenchidos/limpos pelo servidor ao mudar o status (CHECK no banco garante coerência).
   completedAt        DateTime?   @map("completed_at") @db.Timestamptz(6)
   cancelledAt        DateTime?   @map("cancelled_at") @db.Timestamptz(6)
   cancellationReason String?     @map("cancellation_reason") @db.VarChar(2000)
@@ -71,15 +92,19 @@ model Order {
   @@schema("app")
 }
 
+// Metadados de uma imagem da venda. O arquivo em si fica no Supabase Storage (bucket privado "order-images").
+// Regras no banco: máx. 5 por venda, exatamente uma principal (índice parcial + trigger), venda cancelada não aceita alterações.
 model OrderImage {
   id               String   @id @default(uuid()) @db.Uuid
   orderId          String   @map("order_id") @db.Uuid
+  // Caminho do objeto no bucket (orders/<idVenda>/<idImagem>.<ext>). Único.
   storagePath      String   @unique @map("storage_path")
   originalFilename String   @map("original_filename") @db.VarChar(255)
   mimeType         String   @map("mime_type") @db.VarChar(50)
   sizeBytes        Int      @map("size_bytes")
   width            Int
   height           Int
+  // Imagem principal (a que aparece nos cartões e listas).
   isPrimary        Boolean  @default(false) @map("is_primary")
   createdBy        String   @map("created_by") @db.Uuid
   createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -94,8 +119,11 @@ model OrderImage {
   @@schema("app")
 }
 
+// Configuração do preço de referência da calculadora. SINGLETON: só pode existir uma linha (índice único no banco)
+// e ela não pode ser apagada. Padrão: R$ 55,00 por 100 g.
 model PricingSettings {
   id              String   @id @default(uuid()) @db.Uuid
+  // Peso de referência fixo em 100 g (CHECK no banco).
   referenceWeight Decimal  @default(100) @map("reference_weight") @db.Decimal(12, 3)
   referencePrice  Decimal  @default(55) @map("reference_price") @db.Decimal(12, 2)
   updatedBy       String   @map("updated_by") @db.Uuid
@@ -109,6 +137,9 @@ model PricingSettings {
   @@schema("app")
 }
 
+// Histórico da calculadora: cada linha é um SNAPSHOT imutável dos parâmetros usados na hora de salvar
+// (peso, referência, preço por grama, percentual e preço sugerido). Alterar a configuração depois não muda cálculos antigos.
+// Pode ser excluído individualmente. Não tem relação com vendas.
 model PriceCalculation {
   id             String   @id @default(uuid()) @db.Uuid
   productName    String   @map("product_name") @db.VarChar(150)
@@ -117,6 +148,7 @@ model PriceCalculation {
   referencePrice Decimal  @map("reference_price") @db.Decimal(12, 2)
   pricePerGram   Decimal  @map("price_per_gram") @db.Decimal(18, 6)
   percentage     Decimal  @db.Decimal(18, 6)
+  // Resultado arredondado PARA CIMA ao centavo.
   suggestedPrice Decimal  @map("suggested_price") @db.Decimal(20, 2)
   createdBy      String   @map("created_by") @db.Uuid
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)

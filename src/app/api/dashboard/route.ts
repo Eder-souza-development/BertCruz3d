@@ -1,3 +1,4 @@
+// GET /api/dashboard?period=...: números do dashboard (validação em modules/dashboard/schemas).
 import { adminRoute } from "@/lib/api";
 import { dashboardQuerySchema } from "@/modules/dashboard/schemas";
 import { getDashboard } from "@/modules/dashboard/service";

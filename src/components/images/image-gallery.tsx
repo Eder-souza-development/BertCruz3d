@@ -1,3 +1,4 @@
+// Galeria da venda: imagem principal grande e miniaturas; clicar abre o lightbox.
 "use client";
 import { Star } from "lucide-react";
 import type { ReactNode } from "react";

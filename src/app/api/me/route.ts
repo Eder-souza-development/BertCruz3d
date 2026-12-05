@@ -1,3 +1,4 @@
+// GET /api/me: devolve quem é o administrador logado (ou 401).
 import { requireAdminApi } from "@/modules/auth/session";
 
 export async function GET() {

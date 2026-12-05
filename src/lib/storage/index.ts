@@ -1,3 +1,4 @@
+// Acesso ao Supabase Storage (bucket privado 'order-images') usando a chave de serviço, SOMENTE no servidor. O navegador só recebe URLs assinadas temporárias.
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 

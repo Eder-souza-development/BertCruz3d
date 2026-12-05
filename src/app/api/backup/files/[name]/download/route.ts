@@ -1,3 +1,4 @@
+// Download autenticado de um backup. O nome é validado por padrão rígido e só arquivos já validados pelo worker são entregues (sem caminhos livres).
 import fs from "node:fs";
 import { Readable } from "node:stream";
 import { adminRoute, fail } from "@/lib/api";

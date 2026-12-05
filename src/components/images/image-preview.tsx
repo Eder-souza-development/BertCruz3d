@@ -1,3 +1,4 @@
+// Miniatura de uma imagem na fila de envio, com remover e escolher como principal.
 "use client";
 import { RotateCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";

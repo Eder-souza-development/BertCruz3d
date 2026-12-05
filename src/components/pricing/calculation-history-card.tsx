@@ -1,3 +1,4 @@
+// Cartão de um cálculo no histórico (nome, peso, preço e data).
 import { Copy, Eye, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatBRL, formatDateTimeBR, formatWeight } from "@/lib/format";

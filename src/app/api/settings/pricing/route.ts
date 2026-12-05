@@ -1,3 +1,4 @@
+// GET e PATCH da configuração de preço de referência.
 import { adminRoute, readJson } from "@/lib/api";
 import { settingsPatchSchema } from "@/modules/pricing/schemas";
 import { getPricingSettings, restoreDefaultPricing, updatePricingSettings } from "@/modules/settings/pricing-settings";

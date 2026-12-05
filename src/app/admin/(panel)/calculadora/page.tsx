@@ -1,3 +1,4 @@
+// Página da calculadora de preços por peso.
 import { PageHeader } from "@/components/common/page-header";
 import { Calculator } from "@/components/pricing/calculator";
 

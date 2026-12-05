@@ -1,3 +1,4 @@
+// Tela 'não encontrado' em português para o painel.
 import Link from "next/link";
 import { ErrorState } from "@/components/common/states";
 import { Button } from "@/components/ui/button";

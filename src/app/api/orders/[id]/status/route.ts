@@ -1,3 +1,4 @@
+// PATCH muda o status da venda seguindo as transições permitidas.
 import { adminRoute, readJson } from "@/lib/api";
 import { orderIdOf } from "@/modules/orders/ids";
 import { statusChangeSchema } from "@/modules/orders/schemas";

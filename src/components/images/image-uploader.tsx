@@ -1,3 +1,4 @@
+// Seleção de imagens no formulário de nova venda: valida na hora, mostra a fila e garante exatamente uma principal.
 "use client";
 import { toast } from "sonner";
 import { ImageDropzone } from "./image-dropzone";

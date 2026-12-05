@@ -1,3 +1,4 @@
+// Aviso 'alterações não salvas' ao tentar sair de um formulário modificado.
 "use client";
 import { ConfirmDialog } from "./confirm-dialog";
 

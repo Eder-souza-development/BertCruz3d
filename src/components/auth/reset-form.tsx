@@ -1,3 +1,4 @@
+// Formulário de nova senha após o link de recuperação.
 "use client";
 import { useActionState } from "react";
 import { updatePasswordAction, type FormState } from "@/modules/auth/actions";

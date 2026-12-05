@@ -1,3 +1,4 @@
+// Configuração do Playwright: testa a aplicação já rodando em Docker (não sobe servidor próprio).
 import "dotenv/config";
 import { defineConfig } from "@playwright/test";
 

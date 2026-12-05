@@ -1,3 +1,5 @@
+// Sessão e autorização: getCurrentAdmin confirma o usuário no Supabase (auth.getUser) E exige um perfil ADMIN no banco.
+// requireAdmin (páginas) e requireAdminApi (APIs) são as portas de entrada usadas em todo o sistema.
 import "server-only";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db/prisma";

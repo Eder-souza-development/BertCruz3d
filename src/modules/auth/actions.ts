@@ -1,3 +1,5 @@
+// Server Actions de autenticação: login (com limite de falhas), pedido de recuperação de senha (com limite), nova senha e saída.
+// O login é feito no servidor para os cookies ficarem consistentes.
 "use server";
 
 import { cookies, headers } from "next/headers";
@@ -9,14 +11,18 @@ import { loginSchema, newPasswordSchema, recoverySchema } from "./schemas";
 
 export type FormState = { error?: string; ok?: string; fieldErrors?: Record<string, string> };
 
+// Cookie marcado no callback do link de e-mail; sem ele a tela de nova senha não aceita alterações.
 const RECOVERY_COOKIE = "bc_recovery";
+// Janela (15 min) usada pelos limites de tentativas de login e de pedidos de recuperação.
 const WINDOW = 15 * 60 * 1000;
 
+// IP aproximado do cliente (usado só para o limite de tentativas; atrás de proxy vem em x-forwarded-for).
 async function clientIp() {
   const h = await headers();
   return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "local";
 }
 
+/** Login: valida os campos, limita falhas (5 por IP+e-mail em 15 min) e só entra quem tem perfil ADMIN. */
 export async function loginAction(_: FormState, form: FormData): Promise<FormState> {
   const parsed = loginSchema.safeParse({ email: form.get("email"), password: form.get("password") });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
@@ -27,6 +33,7 @@ export async function loginAction(_: FormState, form: FormData): Promise<FormSta
     return { error: "Muitas tentativas. Aguarde alguns minutos e tente novamente." };
   }
 
+  // Mensagem única para qualquer falha: não revela se o e-mail existe.
   const generic = { error: "E-mail ou senha inválidos." };
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -42,12 +49,14 @@ export async function loginAction(_: FormState, form: FormData): Promise<FormSta
   redirect("/admin/dashboard");
 }
 
+/** Encerra a sessão e volta ao login. */
 export async function logoutAction(): Promise<void> {
   const supabase = await createSupabaseServerClient();
   await supabase.auth.signOut();
   redirect("/admin/login");
 }
 
+/** Pede o e-mail de recuperação. A resposta é idêntica exista ou não o e-mail, e mesmo quando o limite é atingido. */
 export async function requestPasswordResetAction(_: FormState, form: FormData): Promise<FormState> {
   const parsed = recoverySchema.safeParse({ email: form.get("email") });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
@@ -61,6 +70,7 @@ export async function requestPasswordResetAction(_: FormState, form: FormData): 
   return { ok: message };
 }
 
+/** Define a nova senha. Exige o cookie do fluxo de recuperação E uma sessão de administrador válida (aberta pelo link do e-mail). */
 export async function updatePasswordAction(_: FormState, form: FormData): Promise<FormState> {
   const store = await cookies();
   if (store.get(RECOVERY_COOKIE)?.value !== "1") {
@@ -83,6 +93,7 @@ export async function updatePasswordAction(_: FormState, form: FormData): Promis
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) return { error: "Não foi possível atualizar a senha. Tente novamente com outra senha." };
 
+  // Senha trocada: consome o cookie e encerra a sessão temporária, obrigando a entrar de novo com a nova senha.
   store.delete(RECOVERY_COOKIE);
   await supabase.auth.signOut();
   redirect("/admin/login?senha=alterada");

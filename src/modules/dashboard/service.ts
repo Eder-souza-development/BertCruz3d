@@ -1,3 +1,5 @@
+// Consultas do dashboard. Tudo é agregado no servidor, com Decimal (sem erro de ponto flutuante):
+// contagens e somas por status, média das concluídas, barras por mês de conclusão (meses vazios = 0) e 5 vendas recentes.
 import "server-only";
 import Decimal from "decimal.js";
 import { prisma } from "@/lib/db/prisma";

@@ -1,3 +1,4 @@
+// Testes unitários do worker: configuração, agendamento por fuso, nomes e caminhos seguros.
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG, NAME_RE, SAFE_OBJECT_PATH, lastSlot, nextSlot, stamp, validateConfig } from "../../backup-worker/lib.mjs";
 import { backupConfigSchema, BACKUP_NAME_RE, DEFAULT_BACKUP_CONFIG } from "@/modules/backup/schemas";

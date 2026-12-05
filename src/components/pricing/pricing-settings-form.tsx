@@ -1,3 +1,4 @@
+// Formulário do preço de referência (peso fixo em 100 g) com botão para restaurar o padrão R$ 55,00.
 "use client";
 import { RotateCcw, Save } from "lucide-react";
 import { useState } from "react";

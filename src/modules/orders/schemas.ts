@@ -1,3 +1,4 @@
+// Validações Zod de vendas: criação, edição, mudança de status e filtros de listagem (valor como texto decimal, data YYYY-MM-DD).
 import { z } from "zod";
 import { isValidIsoDate } from "@/lib/dates";
 import { moneySchema } from "@/modules/pricing/schemas";

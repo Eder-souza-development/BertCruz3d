@@ -1,3 +1,4 @@
+// Cliente Prisma único (reaproveitado em desenvolvimento). Conecta com o papel restrito 'bertcruz_app', via DATABASE_URL.
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 

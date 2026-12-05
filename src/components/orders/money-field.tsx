@@ -1,3 +1,4 @@
+// Campo de valor em reais controlado pelo formulário: mostra 1.234,56 e entrega o decimal seguro (1234.56).
 "use client";
 import { useState } from "react";
 import { FormInput } from "@/components/forms/fields";

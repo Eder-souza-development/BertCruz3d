@@ -1,3 +1,4 @@
+// Barra/estado de progresso do envio de uma imagem.
 import { AlertCircle, CheckCircle2, Clock, Loader2 } from "lucide-react";
 
 export type UploadStatus = "queued" | "uploading" | "done" | "error";

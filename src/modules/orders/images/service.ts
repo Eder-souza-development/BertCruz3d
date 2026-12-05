@@ -1,3 +1,5 @@
+// Regras das imagens da venda: enviar, substituir, remover e escolher a principal (no máximo 5, exatamente 1 principal).
+// Banco e Storage não compartilham transação: envia o arquivo primeiro e, se o banco falhar, apaga o arquivo enviado.
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { fail } from "@/lib/api";
@@ -13,6 +15,7 @@ export type ImageDTO = {
 };
 type Row = Prisma.OrderImageGetPayload<object>;
 
+// Converte linhas do banco no formato enviado ao navegador, incluindo a URL assinada temporária (5 min) de cada imagem.
 async function toDTOs(rows: Row[]): Promise<ImageDTO[]> {
   const urls = await signPaths(rows.map((r) => r.storagePath));
   return rows.map((r) => ({
@@ -21,8 +24,10 @@ async function toDTOs(rows: Row[]): Promise<ImageDTO[]> {
   }));
 }
 
+// Busca curta de uma venda só com os campos pedidos.
 const order = <T extends Prisma.OrderFindUniqueArgs["select"]>(id: string, select: T) => prisma.order.findUnique({ where: { id }, select });
 
+// Garante que a venda existe e NÃO está cancelada (imagens de venda cancelada ficam congeladas).
 async function assertEditable(orderId: string) {
   const o = await order(orderId, { status: true });
   if (!o) return fail(404, "Venda não encontrada.", "NOT_FOUND");
@@ -37,16 +42,20 @@ function mapDbError(e: unknown): never {
   throw e;
 }
 
+// Trava a linha da venda até o fim da transação: operações concorrentes sobre as imagens da mesma venda ficam em fila.
 const lockOrder = (tx: Prisma.TransactionClient, id: string) => tx.$queryRaw`select id from app.orders where id = ${id}::uuid for update`;
 
+// Executa uma transação traduzindo erros das regras do banco em respostas da API.
 async function inTx<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
   try { return await prisma.$transaction(fn); } catch (e) { return mapDbError(e); }
 }
 
+// Valida/recodifica a imagem; erros de validação viram resposta 400 com mensagem amigável.
 async function process_(buf: Buffer, type: string, name: string): Promise<ProcessedImage> {
   try { return await processImage(buf, type, name); } catch (e) { if (e instanceof ImageError) return fail(400, e.message, "INVALID_IMAGE"); throw e; }
 }
 
+/** Lista as imagens da venda: a principal primeiro, depois por ordem de envio. */
 export async function listImages(orderId: string): Promise<ImageDTO[]> {
   if (!(await order(orderId, { id: true }))) return fail(404, "Venda não encontrada.", "NOT_FOUND");
   const rows = await prisma.orderImage.findMany({ where: { orderId }, orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }, { id: "asc" }] });
@@ -94,6 +103,7 @@ export async function addImage(orderId: string, adminId: string, file: FileInput
   }
 }
 
+/** Define a imagem principal: a anterior deixa de ser principal na mesma transação (sempre exatamente uma). */
 export async function setPrimary(orderId: string, imageId: string): Promise<ImageDTO[]> {
   await assertEditable(orderId);
   await inTx(async (tx) => {
@@ -106,6 +116,7 @@ export async function setPrimary(orderId: string, imageId: string): Promise<Imag
   return listImages(orderId);
 }
 
+/** Remove a imagem (banco primeiro, depois o arquivo). Se era a principal, a mais antiga restante assume. */
 export async function deleteImage(orderId: string, imageId: string): Promise<void> {
   await assertEditable(orderId);
   const path = await inTx(async (tx) => {

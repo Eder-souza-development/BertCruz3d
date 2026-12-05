@@ -1,3 +1,4 @@
+// Os 7 cartões de indicadores do dashboard.
 import { CheckCircle2, ClipboardList, Clock, Coins, Hourglass, TrendingUp, XCircle } from "lucide-react";
 import { formatBRL } from "@/lib/format";
 import type { DashboardData } from "@/modules/dashboard/service";

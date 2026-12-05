@@ -1,3 +1,4 @@
+// Página de cadastro de uma nova venda (com envio opcional de imagens).
 import { PageHeader } from "@/components/common/page-header";
 import { OrderForm } from "@/components/orders/order-form";
 

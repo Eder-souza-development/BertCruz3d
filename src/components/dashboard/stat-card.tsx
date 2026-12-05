@@ -1,3 +1,4 @@
+// Cartão de um indicador (rótulo, valor e dica).
 import type { LucideIcon } from "lucide-react";
 
 export function StatCard({ label, value, hint, Icon, testId }: { label: string; value: string; hint?: string; Icon: LucideIcon; testId: string }) {

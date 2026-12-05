@@ -1,3 +1,4 @@
+// PUT substitui e DELETE remove uma imagem da venda.
 import { adminRoute } from "@/lib/api";
 import { readImageForm, uuidParam } from "@/modules/orders/images/http";
 import { deleteImage, replaceImage } from "@/modules/orders/images/service";

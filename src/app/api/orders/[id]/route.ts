@@ -1,3 +1,4 @@
+// GET detalhes e PATCH edição de uma venda. Não existe DELETE: vendas nunca são excluídas.
 import { adminRoute, readJson } from "@/lib/api";
 import { orderIdOf } from "@/modules/orders/ids";
 import { updateOrderSchema } from "@/modules/orders/schemas";

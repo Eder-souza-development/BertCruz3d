@@ -1,3 +1,4 @@
+// Tela do histórico de cálculos: busca com atraso (debounce), ordenação, filtro de datas, paginação, detalhes e exclusão com confirmação.
 "use client";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -31,6 +32,7 @@ export function HistoryView() {
   const [deleting, setDeleting] = useState(false);
   const [reload, setReload] = useState(0);
 
+  // Busca com atraso (debounce de 300 ms): só consulta o servidor quando a pessoa para de digitar e volta à página 1.
   useEffect(() => { const t = setTimeout(() => { setDq(q); setPage(1); }, 300); return () => clearTimeout(t); }, [q]);
 
   const [s0, o0] = sort.split(":");
@@ -38,8 +40,10 @@ export function HistoryView() {
   if (dq) params.set("q", dq);
   if (from) params.set("from", from);
   if (to) params.set("to", to);
+  // "key" identifica a consulta atual (filtros + contador de recarga). Serve para saber se o que está na tela é a resposta mais nova.
   const key = `${params}|${reload}`;
 
+  // Busca os dados quando a consulta muda. O AbortController cancela a anterior: uma resposta antiga nunca sobrescreve a nova.
   useEffect(() => {
     const ctl = new AbortController();
     void (async () => {

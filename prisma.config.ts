@@ -1,3 +1,4 @@
+// Configuração do Prisma 7: schema, pasta de migrations e URL de conexão administrativa (DIRECT_URL) usada pelos comandos do CLI.
 import "dotenv/config";
 import { defineConfig } from "prisma/config";
 

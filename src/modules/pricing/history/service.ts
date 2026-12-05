@@ -1,3 +1,4 @@
+// Histórico de cálculos: salvar manualmente (idempotente por UUID, guarda um 'snapshot' dos parâmetros usados), listar, buscar e excluir.
 import "server-only";
 import { fail } from "@/lib/api";
 import { prisma } from "@/lib/db/prisma";

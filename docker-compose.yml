@@ -1,10 +1,13 @@
 # Supabase local roda via Supabase CLI (npx supabase start). Aqui: apenas a aplicacao.
 # backup-worker: backups manuais/automaticos. Comunica-se com a aplicacao por um diretorio de controle (JSON), sem socket Docker.
+# Dois serviços: a aplicação web e o backup-worker. O Supabase (banco, Auth, Storage) NÃO fica aqui:
+# ele é iniciado pelo Supabase CLI (scriptswindowsstart.ps1 faz tudo na ordem certa).
 services:
+  # ---- Aplicação web (Next.js: páginas + APIs) ----
   bertcruz3d-app:
     build: .
     container_name: bertcruz3d-app
-    env_file: .env
+    env_file: .env            # chaves e senhas locais (arquivo .env, nunca versionado)
     environment:
       # Dentro do container, "localhost" nao e o host: usar host.docker.internal.
       DATABASE_URL: postgresql://bertcruz_app:${APP_DB_PASSWORD}@host.docker.internal:54322/postgres
@@ -12,16 +15,20 @@ services:
       CONTROL_DIR: /control
       BACKUP_DIR: /backups
     ports:
+      # 127.0.0.1: acessível só neste computador, nunca pela rede.
       - "127.0.0.1:${APP_PORT:-3000}:3000"   # somente maquina local
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
       - "${BACKUP_CONTROL_DIR:-./backup-control}:/control"        # configuracao, pedidos e estado (leitura e escrita)
       - "${BACKUP_HOST_DIR:-./backups}:/backups:ro"              # somente leitura: listar e baixar
-    restart: unless-stopped
+    restart: unless-stopped    # volta sozinho após reiniciar o Docker/Windows
     security_opt:
       - no-new-privileges:true
 
+  # ---- Serviço de backup (manual e automático) ----
+  # Recebe pedidos da aplicação por arquivos JSON em /control; grava backups em /backups.
+  # Não monta o socket do Docker e não roda como privilegiado.
   backup-worker:
     build: ./backup-worker
     container_name: bertcruz3d-backup-worker
@@ -47,4 +54,4 @@ services:
     # Sem socket Docker, sem modo privilegiado, sem portas publicadas.
 
 volumes:
-  backup-work:
+  backup-work:   # área temporária do worker (montagem do pacote antes de compactar)

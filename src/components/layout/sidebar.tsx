@@ -1,3 +1,4 @@
+// Menu lateral fixo (desktop).
 import Link from "next/link";
 import { Brand } from "./brand";
 import { NavLinks } from "./nav-links";

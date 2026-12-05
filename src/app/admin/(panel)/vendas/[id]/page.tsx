@@ -1,3 +1,4 @@
+// Detalhes de uma venda: dados, ações de status e gerenciador de imagens (somente leitura se cancelada).
 import { PageHeader } from "@/components/common/page-header";
 import { ImageManager } from "@/components/images/image-manager";
 import { OrderDetails } from "@/components/orders/order-details";

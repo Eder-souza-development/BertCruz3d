@@ -1,3 +1,4 @@
+// GET lista as imagens da venda (com URLs assinadas); POST envia uma nova imagem (multipart).
 import { adminRoute } from "@/lib/api";
 import { readImageForm } from "@/modules/orders/images/http";
 import { addImage, listImages } from "@/modules/orders/images/service";

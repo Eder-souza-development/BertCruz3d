@@ -1,3 +1,4 @@
+// Testes contra o PostgreSQL real: tabelas, CHECKs, triggers, imagem principal, limite de 5, privilégios e RLS.
 import "dotenv/config";
 import pg from "pg";
 import { randomUUID } from "node:crypto";

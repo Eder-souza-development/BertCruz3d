@@ -1,3 +1,4 @@
+// Tela de erro inesperado do painel, com botão para tentar de novo.
 "use client";
 import { ErrorState } from "@/components/common/states";
 import { Button } from "@/components/ui/button";

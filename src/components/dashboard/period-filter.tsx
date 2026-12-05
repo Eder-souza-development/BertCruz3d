@@ -1,3 +1,4 @@
+// Seletor de período do dashboard; no modo personalizado valida as datas antes de aplicar (atualiza a URL).
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";

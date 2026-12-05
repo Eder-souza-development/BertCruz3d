@@ -1,3 +1,4 @@
+// Configuração do Vitest (testes unitários e de banco); define aliases e o stub do 'server-only'.
 import { defineConfig } from "vitest/config";
 import { fileURLToPath } from "node:url";
 

@@ -1,3 +1,4 @@
+// Resultado da calculadora: preço mínimo sugerido e a memória do cálculo (percentual do peso, preço por grama).
 import { formatBRL, formatPercent, formatPerGram, formatWeight } from "@/lib/format";
 import type { PriceCalculation } from "@/modules/pricing/calc";
 

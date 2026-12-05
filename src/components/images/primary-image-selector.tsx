@@ -1,3 +1,4 @@
+// Botão 'Tornar principal' (ou selo de principal).
 import { Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 

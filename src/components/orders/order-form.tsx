@@ -1,3 +1,5 @@
+// Formulário de criar/editar venda. Na criação, registra a venda e depois envia as imagens uma a uma; se algum envio falhar,
+// mostra 'Tentar novamente' sem criar a venda de novo.
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eraser, RotateCw, Save } from "lucide-react";

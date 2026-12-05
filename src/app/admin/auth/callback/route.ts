@@ -1,3 +1,4 @@
+// Callback do link de recuperação de senha: troca o código PKCE por uma sessão temporária e leva à tela de nova senha.
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 

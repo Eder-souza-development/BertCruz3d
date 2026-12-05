@@ -1,3 +1,4 @@
+// Testes de ponta a ponta de autenticação: login, erros genéricos, proteção de rotas, recuperação de senha e limite de tentativas.
 import { expect, test } from "@playwright/test";
 
 const EMAIL = process.env.E2E_ADMIN_EMAIL!;

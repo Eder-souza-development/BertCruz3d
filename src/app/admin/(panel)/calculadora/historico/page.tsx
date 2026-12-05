@@ -1,3 +1,4 @@
+// Página do histórico de cálculos salvos (busca, ordenação, período, detalhes e exclusão).
 import { PageHeader } from "@/components/common/page-header";
 import { HistoryView } from "@/components/pricing/history-view";
 

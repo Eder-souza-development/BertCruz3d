@@ -1,3 +1,5 @@
+// Seção 'Backup e recuperação' em Configurações: estado do serviço, backup manual, progresso, configuração, lista com download e instruções.
+// Atualiza sozinha (a cada 2,5 s durante um backup).
 "use client";
 import { AlertTriangle, CheckCircle2, CircleDashed, Download, HardDriveDownload, Loader2, XCircle } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";

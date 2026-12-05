@@ -1,3 +1,4 @@
+// Página de detalhes da venda: todos os campos, motivo de cancelamento e a área de imagens.
 import type { ReactNode } from "react";
 import { OrderStatusBadge } from "@/components/common/status-badge";
 import { formatBRL, formatDateBR, formatDateTimeBR } from "@/lib/format";

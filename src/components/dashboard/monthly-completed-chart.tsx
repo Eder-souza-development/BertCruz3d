@@ -1,3 +1,4 @@
+// Gráfico de barras (feito em HTML/CSS) do valor concluído por mês, com texto alternativo para leitores de tela.
 import { formatBRL } from "@/lib/format";
 import type { DashboardData } from "@/modules/dashboard/service";
 

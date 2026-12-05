@@ -1,3 +1,4 @@
+// Selo de status da venda (texto + ícone + cor: nunca só a cor, por acessibilidade).
 import { CheckCircle2, Clock, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 

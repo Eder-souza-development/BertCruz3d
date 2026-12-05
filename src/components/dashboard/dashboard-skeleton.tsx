@@ -1,3 +1,4 @@
+// Esqueleto do dashboard durante o carregamento.
 import { Skeleton } from "@/components/ui/skeleton";
 
 export function DashboardSkeleton() {

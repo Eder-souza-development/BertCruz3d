@@ -1,3 +1,4 @@
+// Home pública da BertCruz3D (única página sem login). O conteúdo editável vem de src/config/site.ts.
 import { Box, Layers, Mail, MapPin, MessageCircle, Printer, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { Brand } from "@/components/layout/brand";

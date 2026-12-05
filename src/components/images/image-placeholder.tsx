@@ -1,3 +1,4 @@
+// Espaço reservado quando a venda não tem imagem.
 import { ImageOff } from "lucide-react";
 
 export function ImagePlaceholder({ className = "" }: { className?: string }) {

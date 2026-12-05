@@ -1,3 +1,4 @@
+// Lista de links do menu lateral, destacando a página atual.
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";

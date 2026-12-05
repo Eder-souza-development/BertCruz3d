@@ -1,3 +1,4 @@
+// Testes do dashboard: valores exatos dos indicadores, distribuição, gráfico mensal, filtros, erro e celular.
 import { expect, test } from "@playwright/test";
 import { EMAIL, login, PASSWORD } from "./helpers";
 

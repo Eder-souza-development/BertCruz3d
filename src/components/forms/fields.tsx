@@ -1,3 +1,4 @@
+// Campos de formulário com rótulo, dica e mensagem de erro acessíveis (FormInput, FormTextarea, FormFieldError).
 "use client";
 import { forwardRef, type ComponentProps, type ReactNode } from "react";
 import { Input } from "@/components/ui/input";

@@ -1,3 +1,4 @@
+// Testes de ponta a ponta das vendas: criação, validações, transições de status, edição, listas, concorrência e telas.
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { EMAIL, login, PASSWORD } from "./helpers";
 

@@ -1,3 +1,5 @@
+// Dashboard: lê o filtro de período da URL, busca os números no servidor (modules/dashboard) e monta indicadores, gráficos e recentes.
+// Em caso de erro mostra uma mensagem clara — nunca zeros enganosos.
 import Link from "next/link";
 import { ErrorState } from "@/components/common/states";
 import { PageHeader } from "@/components/common/page-header";

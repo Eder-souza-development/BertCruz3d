@@ -1,3 +1,4 @@
+// Diálogo de confirmação reutilizável (ações destrutivas ou que pedem revisão).
 "use client";
 import type { ReactNode } from "react";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";

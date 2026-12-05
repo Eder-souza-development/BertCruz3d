@@ -1,3 +1,4 @@
+// Edição de uma venda PENDING/COMPLETED: formulário + gerenciador de imagens. Vendas canceladas não podem ser editadas.
 import Link from "next/link";
 import { ErrorState } from "@/components/common/states";
 import { PageHeader } from "@/components/common/page-header";

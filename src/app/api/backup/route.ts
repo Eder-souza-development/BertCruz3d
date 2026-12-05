@@ -1,3 +1,4 @@
+// API de backup: GET estado geral; POST pede um backup manual (responde 202 e o worker executa); PUT salva a configuração.
 import { adminRoute, readJson } from "@/lib/api";
 import { getOverview, requestManualBackup, saveConfig } from "@/modules/backup/control";
 

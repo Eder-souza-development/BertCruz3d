@@ -1,3 +1,4 @@
+// GET /api/backup/runs/:id: progresso de uma execução de backup.
 import { adminRoute, fail } from "@/lib/api";
 import { getRun } from "@/modules/backup/control";
 

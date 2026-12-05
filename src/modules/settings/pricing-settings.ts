@@ -1,3 +1,4 @@
+// Configuração de preço de referência (singleton): ler e alterar com controle de concorrência. Alterar NÃO muda cálculos antigos (eles guardam snapshot).
 import "server-only";
 import { fail } from "@/lib/api";
 import { prisma } from "@/lib/db/prisma";

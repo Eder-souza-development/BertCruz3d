@@ -1,3 +1,5 @@
+// Gerenciador de imagens de uma venda já salva: adicionar, substituir, remover, escolher principal e ampliar.
+// Em vendas canceladas fica somente leitura.
 "use client";
 import { Replace, Trash2 } from "lucide-react";
 import { useCallback, useRef, useState } from "react";

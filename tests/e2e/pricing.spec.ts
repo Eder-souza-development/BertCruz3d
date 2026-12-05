@@ -1,3 +1,4 @@
+// Testes de ponta a ponta da calculadora: 100 g = R$ 55,00, proporcionalidade, histórico, configuração, concorrência e CSRF.
 import { expect, test, type Page } from "@playwright/test";
 import { EMAIL, login, PASSWORD } from "./helpers";
 

@@ -1,3 +1,4 @@
+// Cria o cliente Supabase do lado do servidor, lendo/gravando os cookies de sessão do Next.
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { supabaseAnonKey, supabaseServerUrl } from "./config";

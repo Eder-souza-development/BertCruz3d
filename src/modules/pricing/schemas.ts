@@ -1,3 +1,4 @@
+// Validações Zod da calculadora: peso (> 0, no máximo 100.000 g, até 3 casas), nome da peça e filtros do histórico.
 import { z } from "zod";
 import { isValidIsoDate } from "@/lib/dates";
 import { MAX_WEIGHT_GRAMS } from "./calc";

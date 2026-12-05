@@ -1,3 +1,4 @@
+// Tela da calculadora: simula ao digitar (no servidor), permite copiar o resultado e salvar no histórico com um nome.
 "use client";
 import { Copy, Eraser, History, Save } from "lucide-react";
 import Link from "next/link";
@@ -12,16 +13,20 @@ import { formatBRL, formatWeight } from "@/lib/format";
 import type { PriceCalculation } from "@/modules/pricing/calc";
 import { CalculatorResult } from "./calculator-result";
 
+// Peso aceito: número positivo com até 9 dígitos inteiros e 3 casas decimais, usando PONTO (o campo já converte a vírgula).
 const VALID = /^\d{1,9}(\.\d{1,3})?$/;
 
 export function Calculator() {
+  // Estado da tela: nome da peça, peso digitado, resultado vindo do servidor e flags de salvamento.
   const [name, setName] = useState("");
   const [weight, setWeight] = useState("");
   const [result, setResult] = useState<PriceCalculation | null>(null);
   const [serverError, setServerError] = useState<string>();
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  // Preenchido quando o preço de referência mudou entre a simulação e o salvamento: pede confirmação do novo valor.
   const [changed, setChanged] = useState<PriceCalculation | null>(null);
+  // Mudar esta chave recria os campos (usado pelo botão Limpar).
   const [resetKey, setResetKey] = useState(0);
   const attemptId = useRef(crypto.randomUUID()); // idempotencia: mesmo id ate o sucesso ou nova edicao
 
@@ -42,15 +47,19 @@ export function Calculator() {
   }, [weight, valid]);
   const error = localError ?? (valid ? serverError : undefined);
 
+  // Qualquer edição invalida o "salvo" e gera um novo id de tentativa (um novo cálculo, não um reenvio).
   const edited = (fn: () => void) => { fn(); setSaved(false); attemptId.current = crypto.randomUUID(); };
+  // Volta a tela ao estado inicial.
   const clear = () => { setName(""); setWeight(""); setResult(null); setServerError(undefined); setSaved(false); setResetKey((k) => k + 1); attemptId.current = crypto.randomUUID(); };
 
+  // Copia "Nome — 250 g → R$ 137,50" para a área de transferência.
   const copy = async () => {
     if (!result) return;
     const text = `${name.trim() ? name.trim() + " — " : ""}${formatWeight(result.weightGrams)} → ${formatBRL(result.suggestedPrice)}`;
     try { await navigator.clipboard.writeText(text); toast.success("Resultado copiado."); } catch { toast.error("Não foi possível copiar."); }
   };
 
+  // Salva no histórico. Envia o preço de referência que o usuário VIU; se o servidor tiver outro, devolve conflito para confirmação.
   const save = async (expected: string) => {
     if (!result || !valid || saving) return;
     setSaving(true);

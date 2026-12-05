@@ -1,3 +1,4 @@
+// Campos com máscara: valor em reais (1.234,56) e peso em gramas; enviam sempre o decimal seguro.
 "use client";
 import { useState } from "react";
 import { maskMoney } from "@/lib/format";

@@ -1,3 +1,4 @@
+// Botões e diálogos de Concluir, Cancelar (motivo opcional), Reabrir e Restaurar.
 "use client";
 import { CheckCircle2, RotateCcw, Undo2, XCircle } from "lucide-react";
 import { useState } from "react";

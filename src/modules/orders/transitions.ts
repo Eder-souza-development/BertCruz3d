@@ -1,3 +1,4 @@
+// Regras de status da venda: só 4 transições são permitidas e COMPLETED↔CANCELLED nunca é direto. Vendas canceladas não são editáveis.
 export type OrderStatus = "PENDING" | "COMPLETED" | "CANCELLED";
 
 // As quatro transicoes autorizadas. COMPLETED <-> CANCELLED nunca e direto.

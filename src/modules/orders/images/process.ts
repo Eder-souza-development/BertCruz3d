@@ -1,7 +1,10 @@
+// Pipeline de segurança da imagem: confere tamanho, extensão, MIME e assinatura, decodifica por inteiro (sharp) e RECODIFICA,
+// removendo EXIF e qualquer conteúdo embutido. Só o resultado recodificado é guardado.
 import "server-only";
 import sharp from "sharp";
 import { EXT_FOR_MIME, MAX_DIMENSION, MAX_IMAGE_BYTES, MAX_PIXELS, ALLOWED_EXT, ALLOWED_MIME, type AllowedMime } from "./rules";
 
+// Erro de validação de imagem: a mensagem é segura para mostrar ao administrador.
 export class ImageError extends Error {}
 
 export type ProcessedImage = { buffer: Buffer; mimeType: AllowedMime; extension: "jpg" | "png" | "webp"; width: number; height: number; sizeBytes: number; originalFilename: string };
@@ -29,15 +32,18 @@ export async function processImage(input: Buffer, declaredType: string, filename
   if (input.length === 0) throw new ImageError("O arquivo está vazio.");
   if (input.length > MAX_IMAGE_BYTES) throw new ImageError("O arquivo excede 5 MB.");
 
+  // Camada 2: extensão e tipo informado pelo navegador (úteis, mas facilmente falsificáveis).
   const ext = (filename.toLowerCase().split(".").pop() ?? "");
   if (!(ALLOWED_EXT as readonly string[]).includes(ext)) throw new ImageError("Formato não permitido. Use JPG, JPEG, PNG ou WEBP.");
   if (!(ALLOWED_MIME as readonly string[]).includes(declaredType)) throw new ImageError("Tipo de arquivo não permitido. Use JPG, PNG ou WEBP.");
 
+  // Camada 3: assinatura binária do arquivo (o que ele REALMENTE é). Os três tipos precisam concordar.
   const real = detectMime(input);
   if (!real) throw new ImageError("O conteúdo do arquivo não é uma imagem JPG, PNG ou WEBP válida.");
   const extMime: AllowedMime = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
   if (real !== declaredType || real !== extMime) throw new ImageError("A extensão ou o tipo informado não correspondem ao conteúdo real do arquivo.");
 
+  // Camada 4: o sharp lê a imagem. "failOn: error" rejeita arquivos corrompidos; limitInputPixels barra "bombas" de descompressão.
   try {
     const base = sharp(input, { failOn: "error", limitInputPixels: MAX_PIXELS });
     const meta = await base.metadata();

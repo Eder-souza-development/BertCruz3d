@@ -1,3 +1,4 @@
+// Testes da interface de imagens: fila de envio, escolha da principal, lightbox, falha com 'tentar novamente' e gerenciamento.
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { EMAIL, login, PASSWORD } from "./helpers";

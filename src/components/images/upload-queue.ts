@@ -1,3 +1,4 @@
+// Tipos e função de envio da fila de imagens. Cada arquivo tem um id estável, então reenviar não duplica a imagem.
 import { apiFetch } from "@/lib/client-api";
 import type { ImageDTO } from "@/modules/orders/images/service";
 import type { UploadStatus } from "./image-upload-progress";

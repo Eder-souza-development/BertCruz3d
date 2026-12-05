@@ -1,3 +1,4 @@
+// Valida o filtro do dashboard (período e, no personalizado, datas inicial e final válidas e em ordem).
 import { z } from "zod";
 import { isValidIsoDate } from "@/lib/dates";
 import { PERIODS } from "./period";

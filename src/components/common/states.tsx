@@ -1,3 +1,4 @@
+// Estados padrão de tela: vazio, erro explícito (nunca esconder falha como lista vazia) e carregando.
 import { AlertTriangle, Inbox } from "lucide-react";
 import type { ReactNode } from "react";
 import { Skeleton } from "@/components/ui/skeleton";

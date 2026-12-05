@@ -1,3 +1,4 @@
+// Atalhos do dashboard: nova venda, calculadora e as três listas.
 import Link from "next/link";
 import { Calculator, CheckCircle2, Clock, Plus, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";

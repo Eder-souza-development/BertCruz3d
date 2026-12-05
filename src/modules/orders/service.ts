@@ -1,3 +1,5 @@
+// Regras e acesso a dados das vendas: criar (idempotente), editar, trocar status e listar com miniaturas.
+// O status inicial e as datas de conclusão/cancelamento são SEMPRE definidos pelo servidor; mudanças usam update condicional para evitar corrida.
 import "server-only";
 import { fail } from "@/lib/api";
 import { prisma } from "@/lib/db/prisma";

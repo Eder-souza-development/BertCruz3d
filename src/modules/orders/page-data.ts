@@ -1,3 +1,4 @@
+// Carrega uma venda para as páginas do painel (404 se o id for inválido ou não existir).
 import "server-only";
 import { notFound } from "next/navigation";
 import { z } from "zod";

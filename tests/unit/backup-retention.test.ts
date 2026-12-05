@@ -1,3 +1,4 @@
+// Testes da retenção: mantém N cópias válidas, nunca apaga manuais nem a última válida.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";

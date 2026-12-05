@@ -1,3 +1,4 @@
+// Configuração do Next.js: saída 'standalone' (usada na imagem Docker), cabeçalhos de segurança e a regra do Tailwind para o Turbopack.
 import type { NextConfig } from "next";
 
 const noStore = [{ key: "Cache-Control", value: "no-store, max-age=0" }];

@@ -1,3 +1,4 @@
+// Testes de backup: API, configuração, download seguro, backup manual com bloqueio de gravações, restauração de teste e arquivos maliciosos.
 import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";

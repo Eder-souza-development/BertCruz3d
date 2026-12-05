@@ -1,3 +1,4 @@
+// Testes unitários do cálculo de preço (decimal, arredondamento para cima, limites) e das validações.
 import { describe, expect, it } from "vitest";
 import { calculatePrice } from "@/modules/pricing/calc";
 import { calculateBodySchema, historyQuerySchema, moneySchema, saveCalculationSchema, settingsPatchSchema } from "@/modules/pricing/schemas";

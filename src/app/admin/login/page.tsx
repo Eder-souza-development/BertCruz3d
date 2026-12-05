@@ -1,3 +1,4 @@
+// Página de login do administrador (formulário em components/auth/login-form).
 import { redirect } from "next/navigation";
 import { AuthCard } from "@/components/auth/auth-card";
 import { LoginForm } from "@/components/auth/login-form";

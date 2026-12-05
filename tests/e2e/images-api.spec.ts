@@ -1,3 +1,4 @@
+// Testes da API de imagens: limite de 5, idempotência, arquivos inválidos, imagem principal, substituição, concorrência e privacidade.
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import sharp from "sharp";
 import { EMAIL, login, PASSWORD } from "./helpers";

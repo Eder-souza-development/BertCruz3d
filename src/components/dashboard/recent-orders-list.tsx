@@ -1,3 +1,4 @@
+// Lista das 5 vendas mais recentes, com miniatura, valor e status; cada item leva aos detalhes.
 import Link from "next/link";
 import { ImagePlaceholder } from "@/components/images/image-placeholder";
 import { OrderStatusBadge } from "@/components/common/status-badge";

@@ -1,3 +1,4 @@
+// Janela com todos os parâmetros de um cálculo salvo.
 "use client";
 import { Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";

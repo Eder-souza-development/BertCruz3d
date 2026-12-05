@@ -1,3 +1,4 @@
+// DELETE exclui um cálculo do histórico (a única exclusão permitida no sistema).
 import { z } from "zod";
 import { adminRoute, fail } from "@/lib/api";
 import { deleteCalculation, getCalculation } from "@/modules/pricing/history/service";

@@ -1,3 +1,4 @@
+// Configurações: preço de referência da calculadora e a seção de Backup e recuperação.
 import { ErrorState } from "@/components/common/states";
 import { PageHeader } from "@/components/common/page-header";
 import { BackupSection } from "@/components/backup/backup-section";

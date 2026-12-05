@@ -1,3 +1,4 @@
+// Health check do Docker: o worker está saudável se o arquivo worker.json foi atualizado nos últimos 90 s.
 import fs from "node:fs";
 try {
   const h = JSON.parse(fs.readFileSync((process.env.CONTROL_DIR || "/control") + "/worker.json", "utf8"));

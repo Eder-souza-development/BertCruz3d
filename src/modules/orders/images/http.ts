@@ -1,3 +1,4 @@
+// Lê o arquivo de um upload multipart (campo 'file' e 'id' opcional) e valida o corpo antes de processar.
 import "server-only";
 import { z } from "zod";
 import { fail } from "@/lib/api";

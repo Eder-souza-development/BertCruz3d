@@ -1,3 +1,4 @@
+// Formulário 'esqueci a senha'. A resposta é sempre a mesma, exista ou não o e-mail (evita descobrir contas).
 "use client";
 import Link from "next/link";
 import { useActionState } from "react";

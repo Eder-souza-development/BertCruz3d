@@ -1,3 +1,4 @@
+// Itens do menu lateral (rótulo, rota, ícone), agrupados por seção.
 import { Calculator, CheckCircle2, ClipboardList, History, LayoutDashboard, PlusCircle, Settings, XCircle, type LucideIcon } from "lucide-react";
 
 export type NavItem = { label: string; href: string; icon: LucideIcon };

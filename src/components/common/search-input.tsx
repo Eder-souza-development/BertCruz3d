@@ -1,3 +1,4 @@
+// Campo de busca com ícone de lupa.
 "use client";
 import { Search } from "lucide-react";
 import type { ComponentProps } from "react";

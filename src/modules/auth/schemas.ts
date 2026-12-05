@@ -1,3 +1,4 @@
+// Validações Zod dos formulários de login, recuperação e nova senha.
 import { z } from "zod";
 
 export const loginSchema = z.object({

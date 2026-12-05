@@ -1,3 +1,4 @@
+// Lê e valida o :id (UUID) das rotas de vendas; id inválido vira 404.
 import "server-only";
 import { z } from "zod";
 import { fail } from "@/lib/api";

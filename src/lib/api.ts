@@ -1,3 +1,5 @@
+// Base das APIs: 'adminRoute' envolve cada Route Handler aplicando, nesta ordem, janela de manutenção (backup/restauração),
+// check de Origin (CSRF) em escritas, autenticação do administrador, validação Zod e respostas de erro seguras (sem vazar detalhes).
 import "server-only";
 import { ZodError } from "zod";
 import { requireAdminApi, type AdminContext } from "@/modules/auth/session";

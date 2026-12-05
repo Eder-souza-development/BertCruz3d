@@ -1,3 +1,4 @@
+// Converte o período escolhido em datas civis (fuso America/Sao_Paulo) e gera a lista de meses do gráfico.
 import { ADMIN_TZ, isValidIsoDate } from "@/lib/dates";
 
 export const PERIODS = ["all", "today", "7d", "30d", "month", "year", "custom"] as const;

@@ -1,3 +1,4 @@
+// Página aberta pelo link do e-mail de recuperação: permite definir uma nova senha (exige o cookie bc_recovery do fluxo PKCE).
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { AuthCard } from "@/components/auth/auth-card";

@@ -1,3 +1,4 @@
+// Lista de vendas COMPLETED (concluídas).
 import { PageHeader } from "@/components/common/page-header";
 import { OrdersList } from "@/components/orders/orders-list";
 

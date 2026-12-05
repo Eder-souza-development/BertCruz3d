@@ -1,3 +1,4 @@
+// Garante que nada fora do escopo existe: auditoria, clientes, pagamentos, histórico de status e itens.
 import { expect, test } from "@playwright/test";
 import { EMAIL, login, PASSWORD } from "./helpers";
 

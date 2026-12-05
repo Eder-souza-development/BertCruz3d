@@ -1,3 +1,4 @@
+// Lista de vendas com status PENDING (a fazer).
 import Link from "next/link";
 import { PageHeader } from "@/components/common/page-header";
 import { OrdersList } from "@/components/orders/orders-list";

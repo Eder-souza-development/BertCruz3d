@@ -1,3 +1,4 @@
+// Cartão central usado nas telas de login e recuperação.
 import type { ReactNode } from "react";
 
 export function AuthCard({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {

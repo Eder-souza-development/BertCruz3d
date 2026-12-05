@@ -1,3 +1,5 @@
+// Validação da configuração de backup (frequência, horário, fuso e retenção) e o padrão aprovado: diário às 03:00, 7/4/3 cópias.
+// O worker valida de novo com as mesmas regras.
 import { z } from "zod";
 
 export const BACKUP_NAME_RE = /^bertcruz3d_backup_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}_(daily|weekly|monthly|manual)_[a-f0-9]{8}\.tar\.gz$/;
