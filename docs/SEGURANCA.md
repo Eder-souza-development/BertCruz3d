@@ -16,7 +16,8 @@
 Backups contêm dados sensíveis (vendas, hashes de senha). **Ainda não são criptografados.** Antes de usar dados reais, escolha:
 1. **BitLocker** no disco/pasta de backups e no HD externo (recomendado: simples, sem mudar o sistema; a chave de recuperação deve ficar em outro lugar);
 2. criptografia por arquivo (ex.: `age`/7-Zip AES) integrada ao worker — exige definir onde guardar a chave (nunca junto aos backups).
-Também ainda não há HTTPS (uso local em `localhost`). Hospedagem e domínio só após aprovação.
+No servidor da AWS, a cópia enviada ao S3 é criptografada com GPG (AES-256) antes de sair (ver docs/IMPLANTACAO-AWS.md); os arquivos no disco do servidor continuam sem criptografia.
+HTTPS: em uso local não há (`localhost`); na implantação AWS o Caddy fornece HTTPS e HSTS (ainda não executado num servidor real).
 
 ## Boas práticas
 Use uma senha forte e exclusiva; não compartilhe o computador sem bloqueio de tela; mantenha Windows e Docker atualizados; faça cópia externa dos backups; as únicas portas publicadas são `127.0.0.1:3000` (app) e `127.0.0.1:5433` (banco), nunca na rede; teste a restauração periodicamente.

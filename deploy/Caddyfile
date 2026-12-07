@@ -1,0 +1,28 @@
+# Caddy: unica porta publica do servidor (80/443). Emite e renova o certificado HTTPS sozinho (Let's Encrypt).
+# {$DOMAIN} vem do .env (ex.: bertcruz3d.com.br). O app e o banco ficam so na rede interna do Docker.
+{$DOMAIN} {
+	encode zstd gzip
+
+	# Cabecalhos de seguranca. HSTS: o navegador passa a exigir HTTPS neste dominio por 1 ano.
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# Imagens tem limite de 5 MB; 6 MB cobre o envelope do formulario.
+	request_body {
+		max_size 6MB
+	}
+
+	# O Caddy troca o X-Forwarded-For pelo IP real de quem conectou (o app usa isso no limite de tentativas de login).
+	reverse_proxy bertcruz3d-app:3000
+}
+
+# www -> endereco principal
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}

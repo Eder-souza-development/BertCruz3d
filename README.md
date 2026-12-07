@@ -25,6 +25,7 @@ Parar: `scripts\windows\stop.ps1` · Reiniciar: `scripts\windows\restart.ps1` ·
 - [docs/BACKUP-RESTAURACAO.md](docs/BACKUP-RESTAURACAO.md) — configuração, backup manual/automático, restauração, recuperação após reinstalação.
 - [docs/SEGURANCA.md](docs/SEGURANCA.md) — modelo de segurança, segredos, criptografia (pendente), cópia externa.
 - [docs/ARQUITETURA.md](docs/ARQUITETURA.md) — stack, componentes, decisões e regras de negócio.
+- [docs/IMPLANTACAO-AWS.md](docs/IMPLANTACAO-AWS.md) — publicar em servidor Linux (AWS Lightsail) com HTTPS no domínio próprio.
 - [docs/TESTES.md](docs/TESTES.md) — o que foi testado, resultados e limitações conhecidas.
 
 ## Stack

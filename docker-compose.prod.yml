@@ -1,0 +1,26 @@
+# Complemento de PRODUCAO (servidor Linux). Usado junto com docker-compose.yml.
+# O .env do servidor define COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml, entao basta "docker compose ...".
+# Acrescenta apenas o Caddy (HTTPS). O app continua em 127.0.0.1:3000 e o banco em 127.0.0.1:5433 (nunca na internet).
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: bertcruz3d-caddy
+    depends_on:
+      - bertcruz3d-app
+    environment:
+      DOMAIN: "${DOMAIN:?defina DOMAIN no .env, por exemplo bertcruz3d.com.br}"
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"   # HTTP/3
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data        # certificados (NAO apagar: ha limite de emissoes por semana)
+      - caddy-config:/config
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  caddy-data:
+  caddy-config:
