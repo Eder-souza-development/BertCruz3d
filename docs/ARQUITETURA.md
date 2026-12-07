@@ -17,7 +17,7 @@ Containers (Docker Compose): `bertcruz3d-db`, `bertcruz3d-app`, `bertcruz3d-back
 - `backup-worker/`: serviço independente em Node puro.
 
 ## Regras de negócio (resumo)
-- **Venda:** produto, comprador, valor (R$, 2 casas, > 0), data (civil, America/Sao_Paulo), descrição/observações opcionais. Status: `PENDING → COMPLETED|CANCELLED`; `COMPLETED → PENDING` (reabrir); `CANCELLED → PENDING` (restaurar). Cancelada é somente leitura. Sem exclusão definitiva. Datas de conclusão/cancelamento definidas pelo servidor.
+- **Venda:** produto, comprador, valor (R$, 2 casas, > 0), data (civil, America/Sao_Paulo), descrição/observações opcionais e **link opcional do modelo no MakerWorld** (só https em `makerworld.com`/`makerworld.com.cn`, validado na aplicação — `src/lib/makerworld.ts` — e por CHECK no banco; aparece como link nos detalhes da venda). Status: `PENDING → COMPLETED|CANCELLED`; `COMPLETED → PENDING` (reabrir); `CANCELLED → PENDING` (restaurar). Cancelada é somente leitura. Sem exclusão definitiva. Datas de conclusão/cancelamento definidas pelo servidor.
 - **Imagens:** até 5 por venda, JPG/PNG/WEBP até 5 MB, uma principal; ordem de upload e idempotência por UUID do cliente.
 - **Calculadora:** preço = peso × (referência ÷ 100 g), arredondado **para cima ao centavo**, `decimal.js`; referência padrão R$ 55,00/100 g (editável); histórico é salvo manualmente e guarda um **snapshot** do preço usado.
 - **Dashboard:** 7 indicadores, rosca por status, barras mensais de concluídas (pelo mês da conclusão), 5 registros recentes; filtro de período aplicado à **data da venda**.

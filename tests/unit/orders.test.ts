@@ -66,3 +66,36 @@ describe("edicao e status", () => {
     expect(ordersQuerySchema.safeParse({ sort: "createdBy" }).success).toBe(false);
   });
 });
+
+describe("link do modelo no MakerWorld", () => {
+  const ok = (v: string) => createOrderSchema.safeParse({ ...base, makerworldUrl: v });
+  it("e opcional: vazio, espacos ou ausente viram null/ausente", () => {
+    expect(createOrderSchema.parse(base).makerworldUrl).toBeUndefined();
+    expect(createOrderSchema.parse({ ...base, makerworldUrl: "" }).makerworldUrl).toBeNull();
+    expect(createOrderSchema.parse({ ...base, makerworldUrl: "   " }).makerworldUrl).toBeNull();
+    expect(createOrderSchema.parse({ ...base, makerworldUrl: null }).makerworldUrl).toBeNull();
+  });
+  it("aceita links do makerworld e guarda normalizado em https", () => {
+    expect(createOrderSchema.parse({ ...base, makerworldUrl: " https://makerworld.com/pt/models/123-vaso " }).makerworldUrl).toBe("https://makerworld.com/pt/models/123-vaso");
+    expect(createOrderSchema.parse({ ...base, makerworldUrl: "http://www.makerworld.com/en/models/9?from=search#profileId-1" }).makerworldUrl).toBe("https://www.makerworld.com/en/models/9?from=search#profileId-1");
+    expect(createOrderSchema.parse({ ...base, makerworldUrl: "makerworld.com/pt/models/55" }).makerworldUrl).toBe("https://makerworld.com/pt/models/55"); // sem esquema
+    expect(ok("https://makerworld.com.cn/zh/models/1").success).toBe(true);
+    expect(ok("https://MAKERWORLD.com/pt/models/1").success).toBe(true); // host em maiusculas
+  });
+  it("recusa outros sites, dominios parecidos, esquemas perigosos e credenciais", () => {
+    for (const v of [
+      "https://example.com/models/1", "https://evilmakerworld.com/x", "https://makerworld.com.evil.com/x", "https://makerworld.evil.com/",
+      "https://notmakerworld.com", "javascript:alert(1)", "data:text/html,<script>1</script>", "ftp://makerworld.com/x",
+      "https://user:pass@makerworld.com/x", "https://makerworld.com:8443/x", "https://makerworld.com@evil.com/", "https://evil.com/?u=makerworld.com", "texto qualquer", "makerworld",
+    ]) expect(ok(v).success, v).toBe(false);
+  });
+  it("limite de 500 caracteres", () => {
+    expect(ok(`https://makerworld.com/${"a".repeat(470)}`).success).toBe(true);
+    expect(ok(`https://makerworld.com/${"a".repeat(500)}`).success).toBe(false);
+  });
+  it("PATCH aceita limpar o link (null) e rejeita link invalido", () => {
+    expect(updateOrderSchema.safeParse({ makerworldUrl: null }).success).toBe(true);
+    expect(updateOrderSchema.safeParse({ makerworldUrl: "" }).success).toBe(true);
+    expect(updateOrderSchema.safeParse({ makerworldUrl: "https://example.com" }).success).toBe(false);
+  });
+});

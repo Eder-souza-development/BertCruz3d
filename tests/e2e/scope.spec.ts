@@ -28,5 +28,5 @@ test("telas de venda e dashboard nao exibem pagamento, cliente nem auditoria", a
     }
   }
   const order = await (await page.request.post("/api/orders", { data: { id: crypto.randomUUID(), productName: "Escopo", buyerName: "T", salePrice: "1.00", saleDate: "2026-12-05" } })).json();
-  expect(Object.keys(order).sort()).toEqual(["buyerName", "cancelledAt", "cancellationReason", "completedAt", "createdAt", "createdByName", "description", "id", "notes", "productName", "saleDate", "salePrice", "status", "updatedAt"].sort());
+  expect(Object.keys(order).sort()).toEqual(["buyerName", "cancelledAt", "cancellationReason", "completedAt", "createdAt", "createdByName", "description", "id", "makerworldUrl", "notes", "productName", "saleDate", "salePrice", "status", "updatedAt"].sort());
 });

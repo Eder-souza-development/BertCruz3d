@@ -43,6 +43,9 @@ Guarde **separadamente dos backups** (cofre de senhas, outro dispositivo): o con
 4. `restore.ps1 -Arquivo NOME.tar.gz -Testar` e depois sem `-Testar`. Entre com o e-mail e a senha do administrador anteriores (os hashes são restaurados; as sessões antigas são apagadas, então todos entram de novo).
 Observação: as migrations do sistema reinstalado precisam ser as mesmas do backup; atualize o projeto para a mesma versão antes.
 
+## Atualizações do sistema que mudam o banco
+Cada backup guarda a lista de migrations. A restauração **recusa** um backup cujas migrations sejam diferentes das do sistema em execução. Portanto, depois de uma atualização que acrescente uma migration (por exemplo, o campo do link do MakerWorld), os backups feitos **antes** dela só podem ser restaurados com a **versão anterior do código** (`git checkout` do commit anterior, `start.sh`/`start.ps1` e então a restauração). Depois de atualizar, gere um backup novo (o `update.sh`/`update.ps1` faz um antes e você deve gerar outro logo após).
+
 ## Limitações
 - Sem criptografia dos arquivos (ver docs/SEGURANCA.md).
 - Backups do formato antigo (1, da época do Supabase) **não** são restauráveis nesta versão.

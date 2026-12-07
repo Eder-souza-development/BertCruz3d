@@ -21,14 +21,14 @@ import type { OrderDTO } from "@/modules/orders/service";
 import { MoneyField } from "./money-field";
 
 const todaySP = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
-const emptyValues = (): OrderFormInput => ({ productName: "", buyerName: "", salePrice: "", saleDate: todaySP(), description: "", notes: "" });
+const emptyValues = (): OrderFormInput => ({ productName: "", buyerName: "", salePrice: "", saleDate: todaySP(), description: "", makerworldUrl: "", notes: "" });
 
 type Phase = "form" | "uploading" | "partial";
 
 export function OrderForm({ mode, order }: { mode: "create" | "edit"; order?: OrderDTO }) {
   const router = useRouter();
   const initial: OrderFormInput = order
-    ? { productName: order.productName, buyerName: order.buyerName, salePrice: order.salePrice, saleDate: order.saleDate, description: order.description ?? "", notes: order.notes ?? "" }
+    ? { productName: order.productName, buyerName: order.buyerName, salePrice: order.salePrice, saleDate: order.saleDate, description: order.description ?? "", makerworldUrl: order.makerworldUrl ?? "", notes: order.notes ?? "" }
     : emptyValues();
   const { register, control, handleSubmit, reset, setError, formState: { errors, isDirty } } = useForm<OrderFormInput, unknown, OrderFormOutput>({ resolver: zodResolver(orderFormSchema), defaultValues: initial });
 
@@ -128,6 +128,8 @@ export function OrderForm({ mode, order }: { mode: "create" | "edit"; order?: Or
           <FormInput id="saleDate" label="Data da venda" type="date" required error={errors.saleDate?.message} hint="Exibida como DD/MM/AAAA." {...register("saleDate")} />
         </div>
         <FormTextarea id="description" label="Descrição" rows={3} maxLength={2000} error={errors.description?.message} {...register("description")} />
+        <FormInput id="makerworldUrl" label="Link do modelo no MakerWorld" type="text" inputMode="url" maxLength={500} autoComplete="off" placeholder="https://makerworld.com/pt/models/..."
+          hint="Opcional. Cole o endereço da página do modelo em makerworld.com." error={errors.makerworldUrl?.message} {...register("makerworldUrl")} />
         <FormTextarea id="notes" label="Observações" rows={3} maxLength={2000} error={errors.notes?.message} {...register("notes")} />
       </fieldset>
 
@@ -147,7 +149,7 @@ export function OrderForm({ mode, order }: { mode: "create" | "edit"; order?: Or
         {review && (
           <dl className="divide-y rounded-lg border text-sm">
             {([["Produto", review.productName], ["Comprador", review.buyerName], ["Valor", formatBRL(review.salePrice)], ["Data da venda", formatDateBR(review.saleDate)],
-              ["Descrição", review.description ?? "—"], ["Observações", review.notes ?? "—"], ...(mode === "create" ? [["Imagens", queue.length ? `${queue.length} ${queue.length === 1 ? "arquivo" : "arquivos"}` : "Nenhuma"] as [string, string]] : [])] as [string, string][]).map(([k, v]) => (
+              ["Descrição", review.description ?? "—"], ["MakerWorld", review.makerworldUrl ?? "—"], ["Observações", review.notes ?? "—"], ...(mode === "create" ? [["Imagens", queue.length ? `${queue.length} ${queue.length === 1 ? "arquivo" : "arquivos"}` : "Nenhuma"] as [string, string]] : [])] as [string, string][]).map(([k, v]) => (
               <div key={k} className="flex justify-between gap-4 px-3 py-2"><dt className="text-muted-foreground">{k}</dt><dd className="break-words text-right font-medium">{v}</dd></div>
             ))}
           </dl>

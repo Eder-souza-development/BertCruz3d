@@ -56,6 +56,16 @@ describe("orders", () => {
     expect(await rejects("update app.orders set product_name='   ' where id=$1", [id])).toMatch(/orders_product_name_not_blank/);
     expect(await rejects("update app.orders set buyer_name='' where id=$1", [id])).toMatch(/orders_buyer_name_not_blank/);
   });
+  it("link do MakerWorld: so https em makerworld.com (CHECK no banco), nulo permitido", async () => {
+    const id = await newOrder();
+    expect(await rejects("update app.orders set makerworld_url=null where id=$1", [id])).toBeNull();
+    for (const ok of ["https://makerworld.com/pt/models/123-vaso", "https://www.makerworld.com/en/models/9?x=1#y", "https://makerworld.com.cn/zh/models/1", "https://makerworld.com"]) {
+      expect(await rejects("update app.orders set makerworld_url=$2 where id=$1", [id, ok]), ok).toBeNull();
+    }
+    for (const bad of ["http://makerworld.com/x", "https://example.com/x", "https://evilmakerworld.com/x", "https://makerworld.com.evil.com/x", "javascript:alert(1)", "makerworld.com/x"]) {
+      expect(await rejects("update app.orders set makerworld_url=$2 where id=$1", [id, bad]), bad).toMatch(/orders_makerworld_url_valid/);
+    }
+  });
   it("CHECK de status x datas", async () => {
     const id = await newOrder();
     expect(await rejects("update app.orders set status='COMPLETED' where id=$1", [id])).toMatch(/orders_status_dates/);

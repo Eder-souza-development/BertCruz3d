@@ -1,14 +1,24 @@
 // Página de detalhes da venda: todos os campos, motivo de cancelamento e a área de imagens.
+import { ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
 import { OrderStatusBadge } from "@/components/common/status-badge";
 import { formatBRL, formatDateBR, formatDateTimeBR } from "@/lib/format";
+import { makerworldLabel } from "@/lib/makerworld";
 import type { OrderDTO } from "@/modules/orders/service";
 
 export function OrderDetails({ order, images }: { order: OrderDTO; images: ReactNode }) {
-  const rows: [string, string][] = [
+  // Link do modelo: abre em outra aba; "noopener noreferrer" impede que a outra página controle esta ou saiba de onde veio.
+  const makerworldLink = order.makerworldUrl ? (
+    <a href={order.makerworldUrl} target="_blank" rel="noopener noreferrer" data-testid="makerworld-link"
+      className="inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline">
+      {makerworldLabel(order.makerworldUrl)} <ExternalLink size={14} aria-hidden /><span className="sr-only">(abre em uma nova aba)</span>
+    </a>
+  ) : null;
+  const rows: [string, ReactNode][] = [
     ["Comprador", order.buyerName],
     ["Valor da venda", formatBRL(order.salePrice)],
     ["Data da venda", formatDateBR(order.saleDate)],
+    ...(makerworldLink ? [["Modelo (MakerWorld)", makerworldLink] as [string, ReactNode]] : []),
     ["Registrada em", formatDateTimeBR(order.createdAt)],
     ["Registrada por", order.createdByName],
     ["Última atualização", formatDateTimeBR(order.updatedAt)],

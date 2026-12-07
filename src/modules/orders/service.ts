@@ -11,7 +11,7 @@ import type { z } from "zod";
 import type { ordersQuerySchema } from "./schemas";
 
 export type OrderDTO = {
-  id: string; productName: string; buyerName: string; description: string | null; salePrice: string; status: OrderStatus;
+  id: string; productName: string; buyerName: string; description: string | null; makerworldUrl: string | null; salePrice: string; status: OrderStatus;
   notes: string | null; saleDate: string; completedAt: string | null; cancelledAt: string | null; cancellationReason: string | null;
   createdAt: string; updatedAt: string; createdByName: string;
 };
@@ -22,7 +22,7 @@ const include = { creator: { select: { fullName: true } } } as const;
 type Row = Prisma.OrderGetPayload<{ include: typeof include }>;
 
 export const toOrderDTO = (r: Row): OrderDTO => ({
-  id: r.id, productName: r.productName, buyerName: r.buyerName, description: r.description, salePrice: r.salePrice.toFixed(2),
+  id: r.id, productName: r.productName, buyerName: r.buyerName, description: r.description, makerworldUrl: r.makerworldUrl, salePrice: r.salePrice.toFixed(2),
   status: r.status, notes: r.notes, saleDate: r.saleDate.toISOString().slice(0, 10),
   completedAt: r.completedAt?.toISOString() ?? null, cancelledAt: r.cancelledAt?.toISOString() ?? null, cancellationReason: r.cancellationReason,
   createdAt: r.createdAt.toISOString(), updatedAt: r.updatedAt.toISOString(), createdByName: r.creator.fullName,
@@ -34,7 +34,8 @@ const nn = <T,>(v: T | null | undefined) => (v === undefined ? undefined : v);
 const sameContent = (r: Row, i: CreateOrderInput, adminId: string) =>
   r.createdBy === adminId && r.productName === i.productName && r.buyerName === i.buyerName &&
   r.salePrice.toFixed(2) === Number(i.salePrice).toFixed(2) && r.saleDate.toISOString().slice(0, 10) === i.saleDate &&
-  (r.description ?? null) === (i.description ?? null) && (r.notes ?? null) === (i.notes ?? null);
+  (r.description ?? null) === (i.description ?? null) && (r.notes ?? null) === (i.notes ?? null) &&
+  (r.makerworldUrl ?? null) === (i.makerworldUrl ?? null);
 
 /** Cria venda PENDING. Idempotente pelo id do cliente: reenvio identico devolve a mesma venda (created=false). */
 export async function createOrder(input: CreateOrderInput, adminId: string): Promise<{ order: OrderDTO; created: boolean }> {
@@ -46,7 +47,7 @@ export async function createOrder(input: CreateOrderInput, adminId: string): Pro
     const row = await prisma.order.create({
       data: {
         id: input.id, productName: input.productName, buyerName: input.buyerName, salePrice: input.salePrice, saleDate: asDate(input.saleDate),
-        description: input.description ?? null, notes: input.notes ?? null,
+        description: input.description ?? null, notes: input.notes ?? null, makerworldUrl: input.makerworldUrl ?? null,
         status: "PENDING", createdBy: adminId, // status e responsavel SEMPRE definidos pelo servidor
       },
       include,
@@ -72,6 +73,7 @@ export async function updateOrder(id: string, input: UpdateOrderInput): Promise<
   const data: Prisma.OrderUpdateManyMutationInput = {
     productName: input.productName, buyerName: input.buyerName, salePrice: input.salePrice,
     saleDate: input.saleDate ? asDate(input.saleDate) : undefined, description: nn(input.description), notes: nn(input.notes),
+    makerworldUrl: nn(input.makerworldUrl),
   };
   const r = await prisma.order.updateMany({ where: { id, status: { in: ["PENDING", "COMPLETED"] } }, data });
   if (r.count === 0) {

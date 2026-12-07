@@ -1,6 +1,7 @@
 // Validações Zod de vendas: criação, edição, mudança de status e filtros de listagem (valor como texto decimal, data YYYY-MM-DD).
 import { z } from "zod";
 import { isValidIsoDate } from "@/lib/dates";
+import { MAKERWORLD_URL_MAX, normalizeMakerworldUrl } from "@/lib/makerworld";
 import { moneySchema } from "@/modules/pricing/schemas";
 
 const requiredName = (label: string) =>
@@ -13,6 +14,19 @@ const optionalText = z
   .nullable()
   .optional();
 
+// Link do modelo no MakerWorld (opcional): vazio vira null; senão precisa ser um endereço de makerworld.com (guardado normalizado, em https).
+const makerworldUrl = z
+  .string()
+  .max(MAKERWORLD_URL_MAX, `Máximo de ${MAKERWORLD_URL_MAX} caracteres.`)
+  .transform((s, ctx) => {
+    if (s.trim() === "") return null;
+    const url = normalizeMakerworldUrl(s);
+    if (!url) { ctx.addIssue({ code: "custom", message: "Informe um link do MakerWorld (makerworld.com)." }); return z.NEVER; }
+    return url;
+  })
+  .nullable()
+  .optional();
+
 const saleDate = z.string({ error: "Informe a data da venda." }).refine(isValidIsoDate, "Data inválida.");
 export const orderMoney = moneySchema.refine((v) => Number(v) <= 9_999_999_999.99, "Valor acima do limite.");
 
@@ -22,6 +36,7 @@ const fields = {
   salePrice: orderMoney,
   saleDate,
   description: optionalText,
+  makerworldUrl,
   notes: optionalText,
 };
 

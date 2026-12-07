@@ -267,3 +267,44 @@ test("UI: detalhes de venda inexistente retorna 404 e capturas de tela", async (
   await expect(page.getByText("Entrega combinada")).toBeVisible();
   await page.screenshot({ path: "test-results/shots/venda-detalhes.png" });
 });
+
+test("link do MakerWorld: API valida, normaliza, edita e limpa; detalhes mostram o link", async ({ page }) => {
+  const o = await create(page.request, { makerworldUrl: "makerworld.com/pt/models/777-teste" });
+  expect(o.makerworldUrl).toBe("https://makerworld.com/pt/models/777-teste");
+  expect((await create(page.request)).makerworldUrl).toBeNull(); // opcional
+  const bad = await page.request.post("/api/orders", { data: body({ makerworldUrl: "https://example.com/x" }) });
+  expect(bad.status()).toBe(400);
+  expect((await bad.json()).fieldErrors.makerworldUrl).toContain("MakerWorld");
+  expect((await page.request.post("/api/orders", { data: body({ makerworldUrl: "javascript:alert(1)" }) })).status()).toBe(400);
+
+  await page.goto(`/admin/vendas/${o.id}`);
+  const link = page.getByTestId("makerworld-link");
+  await expect(link).toHaveAttribute("href", "https://makerworld.com/pt/models/777-teste");
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("rel", /noopener/);
+
+  const edited = await page.request.patch(`/api/orders/${o.id}`, { data: { makerworldUrl: "https://makerworld.com/en/models/888" } });
+  expect((await edited.json()).makerworldUrl).toBe("https://makerworld.com/en/models/888");
+  const cleared = await page.request.patch(`/api/orders/${o.id}`, { data: { makerworldUrl: "" } });
+  expect((await cleared.json()).makerworldUrl).toBeNull();
+  await page.goto(`/admin/vendas/${o.id}`);
+  await expect(page.getByTestId("makerworld-link")).toHaveCount(0); // sem link, a linha some
+});
+
+test("UI: formulario cadastra venda com link do MakerWorld, mostra erro para outro site e edita", async ({ page }) => {
+  await page.goto("/admin/vendas/nova");
+  await fillForm(page, { product: `${TAG} Com link`, buyer: "Cliente Link", price: "9000", date: "2026-12-05" });
+  await page.getByLabel("Link do modelo no MakerWorld").fill("https://example.com/modelo");
+  await page.getByRole("button", { name: "Revisar e registrar" }).click();
+  await expect(page.getByText("Informe um link do MakerWorld (makerworld.com).")).toBeVisible();
+
+  await page.getByLabel("Link do modelo no MakerWorld").fill("https://makerworld.com/pt/models/4242-suporte");
+  await page.getByRole("button", { name: "Revisar e registrar" }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("https://makerworld.com/pt/models/4242-suporte");
+  await page.getByRole("button", { name: "Confirmar e registrar" }).click();
+  await expect(page).toHaveURL(/\/admin\/vendas\/[0-9a-f-]{36}$/);
+  await expect(page.getByTestId("makerworld-link")).toHaveAttribute("href", "https://makerworld.com/pt/models/4242-suporte");
+
+  await page.getByRole("link", { name: /Editar/ }).first().click(); // edicao carrega o link atual no campo
+  await expect(page.getByLabel("Link do modelo no MakerWorld")).toHaveValue("https://makerworld.com/pt/models/4242-suporte");
+});
