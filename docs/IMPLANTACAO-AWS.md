@@ -65,7 +65,7 @@ A senha é digitada no terminal (use uma forte e exclusiva). Esquecida? `npm run
 - Com a permissão só de gravação, quem roubar a chave IAM não consegue ler nem apagar os backups.
 
 ## 7. Atualizações
-Envie o novo ZIP, descompacte por cima (`unzip -o`) e rode `scripts/linux/update.sh` (faz backup antes, aplica migrations, reconstrói). Nunca use `docker compose down -v`.
+Com o código no GitHub: no PC `git push`; no servidor `cd /opt/bertcruz3d/app && git pull && scripts/linux/update.sh` (faz backup antes, aplica migrations e reconstrói). Para isso acontecer **sozinho** a cada push, com testes antes, veja [DEPLOY-AUTOMATICO.md](DEPLOY-AUTOMATICO.md). Nunca use `docker compose down -v`.
 
 ## 8. Cuidados
 - O certificado fica no volume `caddy-data`; não o apague (a Let's Encrypt limita emissões por semana).

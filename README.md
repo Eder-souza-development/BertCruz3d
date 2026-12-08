@@ -26,6 +26,8 @@ Parar: `scripts\windows\stop.ps1` · Reiniciar: `scripts\windows\restart.ps1` ·
 - [docs/SEGURANCA.md](docs/SEGURANCA.md) — modelo de segurança, segredos, criptografia (pendente), cópia externa.
 - [docs/ARQUITETURA.md](docs/ARQUITETURA.md) — stack, componentes, decisões e regras de negócio.
 - [docs/IMPLANTACAO-AWS.md](docs/IMPLANTACAO-AWS.md) — publicar em servidor Linux (AWS Lightsail) com HTTPS no domínio próprio.
+- [docs/DEPLOY-AUTOMATICO.md](docs/DEPLOY-AUTOMATICO.md) — testes e deploy automáticos a cada push (GitHub Actions).
+- [docs/PASSO-A-PASSO-NO-AR.md](docs/PASSO-A-PASSO-NO-AR.md) — relato comentado de como o site foi colocado no ar.
 - [docs/TESTES.md](docs/TESTES.md) — o que foi testado, resultados e limitações conhecidas.
 
 ## Stack

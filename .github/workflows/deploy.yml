@@ -1,0 +1,89 @@
+# CI e deploy automático do BertCruz3D.
+#  - Em todo push e pull request para a main: roda os testes (tsc, eslint, vitest com PostgreSQL real).
+#  - Só em push na main, e só se os testes passarem: entra no servidor por SSH e atualiza o sistema.
+#  - O deploy fica DESLIGADO até você criar a variável do repositório DEPLOY_ATIVO = true
+#    (e serve de "botão de emergência": apague ou troque o valor para pausar os deploys).
+# Passo a passo de configuração: docs/DEPLOY-AUTOMATICO.md
+name: CI e deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: # permite rodar manualmente pela aba Actions
+
+permissions:
+  contents: read # o workflow só lê o código; nenhuma permissão de escrita
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # PostgreSQL 17 (mesma versão major de produção) para os testes que usam banco de verdade.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: ci_senha_descartavel
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      # Valores só deste banco temporário do CI (não são segredos de produção).
+      DIRECT_URL: postgresql://postgres:ci_senha_descartavel@127.0.0.1:5432/postgres
+      DATABASE_URL: postgresql://bertcruz_app:ci_app_descartavel@127.0.0.1:5432/postgres
+      APP_DB_PASSWORD: ci_app_descartavel
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate # cria src/generated (não é versionado)
+      - run: npx prisma migrate deploy # aplica as migrations no banco temporário
+      - run: node scripts/db/setup.mjs # habilita o login do papel da aplicação
+      - run: npx tsc --noEmit
+      - run: npx eslint src tests
+      - run: npx vitest run
+
+  deploy:
+    needs: testes
+    # Só na main, só em push (ou execução manual) e só com o deploy ligado.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DEPLOY_ATIVO == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # "production": os segredos ficam neste ambiente e você pode exigir aprovação manual nele (ver o guia).
+    environment: production
+    # Um deploy por vez; um novo push espera o anterior terminar em vez de cancelá-lo no meio.
+    concurrency:
+      group: deploy-producao
+      cancel-in-progress: false
+    steps:
+      - name: Preparar a chave SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Atualizar o servidor
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        # O comando enviado é ignorado: a chave está presa ao scripts/linux/deploy.sh no servidor.
+        # StrictHostKeyChecking=yes + known_hosts fixo: recusa se o servidor não for o esperado.
+        run: ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes "$SSH_USER@$SSH_HOST" deploy
+      - name: Apagar a chave do runner
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
