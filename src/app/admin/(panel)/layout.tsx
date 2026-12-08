@@ -8,6 +8,7 @@ import { requireAdmin } from "@/modules/auth/session";
 import { getMaintenance } from "@/modules/backup/control";
 
 export const dynamic = "force-dynamic";
+export const metadata = { robots: { index: false, follow: false } }; // área privada: nunca aparece no Google
 
 export default async function PanelLayout({ children }: { children: ReactNode }) {
   const admin = await requireAdmin();

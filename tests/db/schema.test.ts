@@ -36,7 +36,7 @@ afterEach(async () => { await c.query("rollback"); });
 describe("estrutura", () => {
   it("tem as cinco tabelas de negocio e as quatro do Better Auth", async () => {
     const r = await c.query("select table_name from information_schema.tables where table_schema='app' order by 1");
-    expect(r.rows.map((x) => x.table_name)).toEqual(["account", "order_images", "orders", "price_calculations", "pricing_settings", "profiles", "session", "user", "verification"]);
+    expect(r.rows.map((x) => x.table_name)).toEqual(["account", "order_images", "orders", "price_calculations", "pricing_settings", "profiles", "session", "site_settings", "user", "verification"]);
   });
   it("nao existem tabelas proibidas em nenhum schema", async () => {
     const r = await c.query("select table_name from information_schema.tables where table_schema in ('app','public') and table_name in ('customers','payments','order_items','audit_logs','order_status_history','dashboard')");
@@ -131,6 +131,35 @@ describe("pricing", () => {
     await c.query("insert into app.price_calculations (id, product_name, weight_grams, reference_weight, reference_price, price_per_gram, percentage, suggested_price, created_by) values ($1,'Peca',50,100,55,0.55,50,27.50,$2)", [id, profile]);
     expect(await rejects("update app.price_calculations set suggested_price=1 where id=$1", [id])).toMatch(/nao e permitido/);
     expect(await rejects("delete from app.price_calculations where id=$1", [id])).toBeNull();
+  });
+});
+
+describe("site_settings (SEO e Marketing)", () => {
+  it("singleton e regras de formato no proprio banco", async () => {
+    const existing = Number((await c.query("select count(*)::int n from app.site_settings")).rows[0].n);
+    if (existing === 0) await c.query("insert into app.site_settings (company_name) values ('BertCruz3D')");
+    expect(await rejects("insert into app.site_settings (company_name) values ('Outra')")).toMatch(/singleton/);
+    const upd = (col: string, v: string | null) => rejects(`update app.site_settings set ${col}=$1`, [v]);
+    expect(await upd("whatsapp", "5511999999999")).toBeNull();
+    expect(await upd("whatsapp", "(11) 99999")).toMatch(/whatsapp_digits/);
+    expect(await upd("instagram", "bertcruz3d")).toBeNull();
+    expect(await upd("instagram", "com espaco")).toMatch(/instagram_handle/);
+    expect(await upd("state", "SP")).toBeNull();
+    expect(await upd("state", "sp")).toMatch(/state_uf/);
+    expect(await upd("ga4_measurement_id", "G-ABC123XYZ9")).toBeNull();
+    expect(await upd("ga4_measurement_id", "UA-123456-1")).toMatch(/ga4_id/);
+    expect(await upd("google_site_verification", "abcdefghijklmnopqrstuvwxyz0123456789-_")).toBeNull();
+    expect(await upd("google_site_verification", "curto")).toMatch(/gsc_token/);
+    expect(await upd("facebook_url", "http://facebook.com/x")).toMatch(/facebook_https/);
+    expect(await upd("google_business_url", "javascript:alert(1)")).toMatch(/business_https/);
+    expect(await upd("whatsapp", null)).toBeNull(); // tudo é opcional
+  });
+  it("papel da aplicacao le, grava e atualiza, mas nao apaga", async () => {
+    const q = async (p: string) => (await c.query("select has_table_privilege('bertcruz_app', 'app.site_settings', $1) ok", [p])).rows[0].ok;
+    expect(await q("SELECT")).toBe(true);
+    expect(await q("INSERT")).toBe(true);
+    expect(await q("UPDATE")).toBe(true);
+    expect(await q("DELETE")).toBe(false);
   });
 });
 

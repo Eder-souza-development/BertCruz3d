@@ -140,6 +140,33 @@ model PricingSettings {
   @@schema("app")
 }
 
+// SEO e Marketing: configurações do site público (singleton). Campos vazios = valores automáticos do código (src/config/site.ts).
+model SiteSettings {
+  id                    String   @id @default(uuid()) @db.Uuid
+  companyName           String?  @map("company_name") @db.VarChar(150)
+  siteTitle             String?  @map("site_title") @db.VarChar(70)
+  siteDescription       String?  @map("site_description") @db.VarChar(300)
+  // WhatsApp só com dígitos, com DDI (ex.: 5511999999999).
+  whatsapp              String?  @db.VarChar(15)
+  email                 String?  @db.VarChar(150)
+  // Usuário do Instagram, sem @ nem link.
+  instagram             String?  @db.VarChar(30)
+  facebookUrl           String?  @map("facebook_url") @db.VarChar(300)
+  city                  String?  @db.VarChar(100)
+  state                 String?  @db.VarChar(2)
+  serviceRegion         String?  @map("service_region") @db.VarChar(200)
+  businessHours         String?  @map("business_hours") @db.VarChar(200)
+  googleBusinessUrl     String?  @map("google_business_url") @db.VarChar(500)
+  // Só o código do content="..." da meta tag do Search Console.
+  googleSiteVerification String? @map("google_site_verification") @db.VarChar(100)
+  ga4MeasurementId      String?  @map("ga4_measurement_id") @db.VarChar(20)
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("site_settings")
+  @@schema("app")
+}
+
 // Histórico da calculadora: cada linha é um SNAPSHOT imutável dos parâmetros usados na hora de salvar
 // (peso, referência, preço por grama, percentual e preço sugerido). Alterar a configuração depois não muda cálculos antigos.
 // Pode ser excluído individualmente. Não tem relação com vendas.

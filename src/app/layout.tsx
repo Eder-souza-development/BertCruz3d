@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
+import { siteUrl } from "@/lib/seo";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -14,10 +15,14 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "BertCruz3D",
-  description: "BertCruz3D - impressão 3D",
-};
+// generateMetadata (e não uma constante): o endereço do site vem do servidor em tempo de execução, não do build.
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    metadataBase: new URL(siteUrl()),
+    title: "BertCruz3D",
+    description: "BertCruz3D - impressão 3D",
+  };
+}
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

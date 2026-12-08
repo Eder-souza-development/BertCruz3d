@@ -1,5 +1,5 @@
 // Itens do menu lateral (rótulo, rota, ícone), agrupados por seção.
-import { Calculator, CheckCircle2, ClipboardList, History, LayoutDashboard, PlusCircle, Settings, XCircle, type LucideIcon } from "lucide-react";
+import { Calculator, CheckCircle2, ClipboardList, History, LayoutDashboard, Megaphone, PlusCircle, Settings, XCircle, type LucideIcon } from "lucide-react";
 
 export type NavItem = { label: string; href: string; icon: LucideIcon };
 export type NavGroup = { title: string; items: NavItem[] };
@@ -22,5 +22,5 @@ export const NAV: NavGroup[] = [
       { label: "Vendas canceladas", href: "/admin/vendas/canceladas", icon: XCircle },
     ],
   },
-  { title: "Sistema", items: [{ label: "Configurações", href: "/admin/configuracoes", icon: Settings }] },
+  { title: "Sistema", items: [{ label: "SEO e Marketing", href: "/admin/seo", icon: Megaphone }, { label: "Configurações", href: "/admin/configuracoes", icon: Settings }] },
 ];

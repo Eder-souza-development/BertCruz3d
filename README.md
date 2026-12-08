@@ -28,6 +28,7 @@ Parar: `scripts\windows\stop.ps1` · Reiniciar: `scripts\windows\restart.ps1` ·
 - [docs/IMPLANTACAO-AWS.md](docs/IMPLANTACAO-AWS.md) — publicar em servidor Linux (AWS Lightsail) com HTTPS no domínio próprio.
 - [docs/DEPLOY-AUTOMATICO.md](docs/DEPLOY-AUTOMATICO.md) — testes e deploy automáticos a cada push (GitHub Actions).
 - [docs/PASSO-A-PASSO-NO-AR.md](docs/PASSO-A-PASSO-NO-AR.md) — relato comentado de como o site foi colocado no ar.
+- [docs/SEO-GOOGLE.md](docs/SEO-GOOGLE.md) — SEO, Search Console, sitemap, Analytics (LGPD) e o que depende de você.
 - [docs/TESTES.md](docs/TESTES.md) — o que foi testado, resultados e limitações conhecidas.
 
 ## Stack
